@@ -428,7 +428,7 @@ Daftar wajib dari [WT 4.2.2]:
 - Setiap gam-jeom menampilkan alasannya, misalnya "Keluar garis".
 - Sepuluh detik terakhir ditandai dengan perubahan waktu dan suara, karena sebagian pelanggaran bernilai 2.
 - Di ponsel, permainan hanya dalam posisi mendatar. Posisi tegak menampilkan ajakan memutar ponsel.
-- Di ponsel, skor dan waktu dipadatkan di atas, stamina pindah ke bawah skor, dan sudut bawah dikosongkan untuk stik dan tombol.
+- Di ponsel, skor dan waktu dipadatkan di atas, stamina menjadi bar panjang di atas skor, dan sudut bawah dikosongkan untuk stik dan tombol. Tangkis di kiri, tendangan di kanan.
 - HUD menghindari poni layar dan garis navigasi bawah.
 - Mode "bar" opsional: aturan WT mengizinkan papan skor berbentuk Health Bar [WT 13.8].
 

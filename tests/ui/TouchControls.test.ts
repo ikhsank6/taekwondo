@@ -79,3 +79,10 @@ it('holds guard while Enter or Space is held on the button', async () => {
     expect(touch.poll().guard).toBe('none')
   }
 })
+
+it('keeps a word on every action next to its icon', () => {
+  const { wrapper } = setup()
+  const buttons = wrapper.findAll('button')
+  expect(buttons.map((b) => b.text()).sort()).toEqual(['Badan', 'Kepala', 'Putar', 'Tangkis'])
+  expect(buttons.every((b) => b.find('svg[aria-hidden="true"]').exists())).toBe(true)
+})

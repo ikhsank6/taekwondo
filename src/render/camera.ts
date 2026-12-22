@@ -33,6 +33,6 @@ export function frameCamera(
   const distance = Math.max(MIN_DISTANCE, halfWidth / (TAN_HALF_FOV * aspect * FILL)) + halfDepth
   return {
     position: [x - sin * distance, 1 + distance * 0.28, z + cos * distance],
-    target: [x, 0.9, z],
+    target: [x, 1.15, z],
   }
 }

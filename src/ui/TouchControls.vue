@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { TouchInput } from '../input/touch'
+import ActionIcon from './ActionIcon.vue'
 
 const props = defineProps<{ touch: TouchInput; spinArmed: boolean }>()
 
@@ -60,50 +61,56 @@ function holdGuard(event: PointerEvent) {
       @pointercancel="dropStick"
       @lostpointercapture="dropStick"
     >
-      <span class="knob octagon" :style="{ transform: `translate(${knob.x * 40}px, ${knob.y * 40}px)` }"></span>
+      <svg class="arrows" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
+        <path d="M6 50l14-13v26zM94 50L80 37v26z" />
+        <path d="M50 8l8 9H42zM50 92l8-9H42z" opacity="0.6" />
+      </svg>
+      <span class="knob" :style="{ transform: `translate(${knob.x * 40}px, ${knob.y * 40}px)` }"></span>
     </div>
-    <div class="buttons">
-      <button
-        class="octagon spin"
-        :class="{ armed: spinArmed }"
-        data-test="spin"
-        :aria-pressed="spinArmed"
-        @pointerdown.prevent="touch.press('spin')"
-        @click="pressFromKeyboard($event, 'spin')"
-      >
-        Putar
-      </button>
-      <button
-        class="octagon head"
-        data-test="head"
-        @pointerdown.prevent="touch.press('head')"
-        @click="pressFromKeyboard($event, 'head')"
-      >
-        Kepala
-      </button>
-      <button
-        class="octagon guard"
-        data-test="guard"
-        @pointerdown.prevent="holdGuard"
-        @pointerup="touch.lift('guard')"
-        @pointercancel="touch.lift('guard')"
-        @lostpointercapture="touch.lift('guard')"
-        @keydown.enter="holdGuardKey"
-        @keydown.space="holdGuardKey"
-        @keyup.enter="touch.lift('guard')"
-        @keyup.space="touch.lift('guard')"
-        @blur="touch.lift('guard')"
-      >
-        Tangkis
-      </button>
-      <button
-        class="octagon body"
-        data-test="body"
-        @pointerdown.prevent="touch.press('body')"
-        @click="pressFromKeyboard($event, 'body')"
-      >
-        Badan
-      </button>
-    </div>
+    <button
+      class="octagon guard"
+      data-test="guard"
+      @pointerdown.prevent="holdGuard"
+      @pointerup="touch.lift('guard')"
+      @pointercancel="touch.lift('guard')"
+      @lostpointercapture="touch.lift('guard')"
+      @keydown.enter="holdGuardKey"
+      @keydown.space="holdGuardKey"
+      @keyup.enter="touch.lift('guard')"
+      @keyup.space="touch.lift('guard')"
+      @blur="touch.lift('guard')"
+    >
+      <ActionIcon name="guard" />
+      Tangkis
+    </button>
+    <button
+      class="octagon head"
+      data-test="head"
+      @pointerdown.prevent="touch.press('head')"
+      @click="pressFromKeyboard($event, 'head')"
+    >
+      <ActionIcon name="head" />
+      Kepala
+    </button>
+    <button
+      class="octagon spin"
+      :class="{ armed: spinArmed }"
+      data-test="spin"
+      :aria-pressed="spinArmed"
+      @pointerdown.prevent="touch.press('spin')"
+      @click="pressFromKeyboard($event, 'spin')"
+    >
+      <ActionIcon name="spin" />
+      Putar
+    </button>
+    <button
+      class="octagon body"
+      data-test="body"
+      @pointerdown.prevent="touch.press('body')"
+      @click="pressFromKeyboard($event, 'body')"
+    >
+      <ActionIcon name="body" />
+      Badan
+    </button>
   </div>
 </template>

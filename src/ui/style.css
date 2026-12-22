@@ -38,93 +38,141 @@ body {
   display: block;
 }
 
+/* Stamina runs along the top and empties away from the clock, so both corners read against one centre. */
 .hud {
   position: fixed;
   top: calc(var(--safe-top) + 8px);
-  left: calc(var(--safe-left) + 12px);
-  right: calc(var(--safe-right) + 12px);
-  max-width: 640px;
+  left: calc(var(--safe-left) + 72px);
+  right: calc(var(--safe-right) + 72px);
+  max-width: 800px;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 1fr 92px 1fr;
-  align-items: start;
+  grid-template: 24px 44px / minmax(0, 1fr) 64px 92px 64px minmax(0, 1fr);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .corner {
-  grid-row: 1;
-  --side: var(--blue);
+  display: contents;
 }
 .corner.blue {
-  grid-column: 1;
+  --side: var(--blue);
 }
 .corner.red {
-  grid-column: 3;
   --side: var(--red);
 }
-.plate {
+.stamina {
+  grid-area: 1 / 1 / 2 / 3;
+  position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  height: 48px;
-  padding: 0 14px;
+  justify-content: flex-end;
+  padding: 3px;
+  background: var(--ink);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+.fill {
+  height: 100%;
   background: var(--side);
+}
+.stamina.low .fill {
+  background: var(--orange);
+}
+.label {
+  position: absolute;
+  left: 14px;
+  font-size: 1rem;
+  line-height: 1;
+}
+.who {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 12px;
+  height: 32px;
+  padding: 0 14px;
+  background: #0b1020d9;
 }
 .name {
   font-size: 1.35rem;
-}
-.score {
-  font-size: 2.75rem;
   font-weight: 700;
   line-height: 1;
 }
-.under {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding-top: 4px;
-}
-.stamina {
-  width: 100%;
-  height: 6px;
-  display: flex;
-  background: #ffffff33;
-}
-.stamina span {
-  background: var(--orange);
-}
 .gamjeom {
-  padding: 0 8px;
-  background: var(--ink);
   font-size: 1rem;
-  line-height: 1.4;
+  line-height: 1;
 }
-/* The red corner is the blue one mirrored, so both scores sit next to the clock. */
-.corner.red .plate {
-  flex-direction: row-reverse;
-}
-.corner.red .under {
-  align-items: flex-end;
-}
-.corner.red .stamina {
-  justify-content: flex-end;
-}
-.clock {
-  grid-column: 2;
-  grid-row: 1;
+.score {
+  grid-area: 2 / 2;
   display: grid;
   place-items: center;
-  height: 48px;
-  background: #000;
-  font-size: 2rem;
+  background: var(--side);
+  font-size: 2.5rem;
   font-weight: 700;
+  line-height: 1;
+}
+/* The red corner mirrors the blue one. */
+.corner.red .stamina {
+  grid-area: 1 / 4 / 2 / 6;
+  justify-content: flex-start;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.corner.red .label {
+  left: auto;
+  right: 14px;
+}
+.corner.red .who {
+  grid-area: 2 / 5;
+  flex-direction: row-reverse;
+}
+.corner.red .score {
+  grid-area: 2 / 4;
+}
+.clock {
+  grid-area: 1 / 3 / 3 / 4;
+  display: grid;
+  place-items: center;
+  background: #000;
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) 56px 84px 56px minmax(0, 1fr);
+  }
+  .who {
+    gap: 0 8px;
+    padding: 0 10px;
+  }
+  .label {
+    left: 10px;
+  }
+  .corner.red .label {
+    right: 10px;
+  }
+}
+/* Below this the name and gam-jeom no longer fit on one line beside the scores. */
+@media (max-width: 600px) {
+  .hud {
+    left: calc(var(--safe-left) + 64px);
+    right: calc(var(--safe-right) + 8px);
+    grid-template-columns: minmax(0, 1fr) 44px 72px 44px minmax(0, 1fr);
+  }
+  .who {
+    height: 44px;
+    padding: 0 8px;
+  }
+  .score,
+  .clock {
+    font-size: 1.9rem;
+  }
 }
 
 /* The call leans towards the corner it rewards, so the side does not depend on colour alone. */
 .message {
   position: fixed;
-  top: calc(var(--safe-top) + 96px);
+  top: calc(var(--safe-top) + 86px);
   left: 0;
   right: 0;
   display: flex;
@@ -192,25 +240,44 @@ kbd {
 }
 
 /* The octagon repeats the shape of the competition area (PRD 4.1). clip-path also cuts off
-   borders and outlines, so the rim is the element itself and the face is painted inside it. */
+   borders and outlines, so the rim is a ring cut out of a pseudo-element. The face stays
+   see-through to keep the fight visible, yet dark enough for white text over any scenery. */
 .octagon {
-  --rim: #ffffffb3;
-  --face: var(--navy);
+  --cut: 29%;
+  --rim-width: 3px;
+  --rim: #fff;
+  --face: #0b1020b3;
+  --far: calc(100% - var(--cut));
+  --near-in: calc(var(--cut) + 0.414 * var(--rim-width));
+  --far-in: calc(100% - var(--cut) - 0.414 * var(--rim-width));
+  --edge-in: calc(100% - var(--rim-width));
   border: 0;
-  isolation: isolate;
-  background: var(--rim);
-  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+  background: var(--face);
+  clip-path: polygon(
+    var(--cut) 0, var(--far) 0, 100% var(--cut), 100% var(--far),
+    var(--far) 100%, var(--cut) 100%, 0 var(--far), 0 var(--cut)
+  );
 }
 .octagon::before {
   content: '';
   position: absolute;
-  inset: 3px;
-  z-index: -1;
-  background: var(--face);
-  clip-path: inherit;
+  inset: 0;
+  background: var(--rim);
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    var(--cut) 0, var(--far) 0, 100% var(--cut), 100% var(--far),
+    var(--far) 100%, var(--cut) 100%, 0 var(--far), 0 var(--cut), var(--cut) 0,
+    var(--near-in) var(--rim-width), var(--far-in) var(--rim-width),
+    var(--edge-in) var(--near-in), var(--edge-in) var(--far-in),
+    var(--far-in) var(--edge-in), var(--near-in) var(--edge-in),
+    var(--rim-width) var(--far-in), var(--rim-width) var(--near-in),
+    var(--near-in) var(--rim-width)
+  );
 }
 button.octagon {
   position: relative;
+  padding: 0;
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -218,71 +285,97 @@ button.octagon {
 }
 button.octagon:focus-visible {
   --rim: var(--orange);
+  --rim-width: 6px;
   outline: 0;
 }
-button.octagon:focus-visible::before {
-  inset: 7px;
+button.octagon:active {
+  --face: var(--orange);
+  color: var(--ink);
 }
 
+button.pause {
+  position: fixed;
+  top: calc(var(--safe-top) + 8px);
+  left: calc(var(--safe-left) + 12px);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+.pause svg {
+  width: 22px;
+}
+
+/* Left thumb moves and guards, right thumb kicks: head above trunk like the targets, spin beside
+   the trunk kick it changes. */
 .touch button {
-  position: absolute;
-  font-size: 1.15rem;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 1.05rem;
+  line-height: 1;
   touch-action: none;
 }
-.touch button:active,
+.touch button svg {
+  width: 28px;
+}
 .touch button.armed {
   --face: var(--orange);
   color: var(--ink);
 }
 .stick {
-  --face: #14213dd9;
   position: fixed;
-  left: calc(var(--safe-left) + 20px);
+  left: calc(var(--safe-left) + 16px);
   bottom: calc(var(--safe-bottom) + 16px);
-  width: 132px;
-  height: 132px;
+  width: 136px;
+  height: 136px;
   display: grid;
   place-items: center;
   touch-action: none;
 }
-.knob {
-  --face: #fff;
-  width: 56px;
-  height: 56px;
+.arrows {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
 }
-/* Kicks are the big buttons under the right thumb, head above trunk like the targets. */
-.buttons {
-  position: fixed;
-  right: calc(var(--safe-right) + 16px);
-  bottom: calc(var(--safe-bottom) + 16px);
-  width: 164px;
-  height: 172px;
-}
-.touch .body,
-.touch .head {
-  right: 0;
-  width: 84px;
-  height: 84px;
-  font-size: 1.35rem;
-}
-.touch .body {
-  bottom: 0;
-}
-.touch .head {
-  bottom: 88px;
-}
-.touch .guard,
-.touch .spin {
-  left: 0;
-  width: 68px;
-  height: 68px;
+.knob {
+  width: 48px;
+  height: 48px;
+  background: #fff;
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+  pointer-events: none;
 }
 .touch .guard {
-  bottom: 8px;
+  left: calc(var(--safe-left) + 16px);
+  bottom: calc(var(--safe-bottom) + 164px);
+  width: 72px;
+  height: 72px;
+}
+.touch .head,
+.touch .body {
+  right: calc(var(--safe-right) + 16px);
+  width: 88px;
+  height: 88px;
+  font-size: 1.25rem;
+}
+.touch .head svg,
+.touch .body svg {
+  width: 36px;
+}
+.touch .body {
+  bottom: calc(var(--safe-bottom) + 16px);
+}
+.touch .head {
+  bottom: calc(var(--safe-bottom) + 116px);
 }
 .touch .spin {
-  bottom: 96px;
+  right: calc(var(--safe-right) + 116px);
+  bottom: calc(var(--safe-bottom) + 16px);
+  width: 72px;
+  height: 72px;
 }
 
 .overlay {
@@ -309,13 +402,13 @@ button.octagon:focus-visible::before {
   font-size: 1.4rem;
 }
 .overlay button.octagon {
+  --cut: 16px;
   --face: var(--orange);
   --rim: var(--orange);
   min-width: 200px;
   min-height: 60px;
   color: var(--ink);
   font-size: 1.4rem;
-  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
 }
 .overlay button.octagon:focus-visible {
   --rim: #fff;

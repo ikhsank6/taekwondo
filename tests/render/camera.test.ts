@@ -73,3 +73,15 @@ it('keeps blue on the left while blue is left of red', () => {
     expect(screenX(a)).toBeLessThan(screenX(b))
   }
 })
+
+it('keeps heads below the scoreboard and its message on a small phone', () => {
+  const a = { x: -1, z: 0 }
+  const { position, target } = frameCamera(a, { x: 1, z: 0 }, 667 / 375)
+  const camera = new PerspectiveCamera(CAMERA_FOV, 667 / 375)
+  camera.position.set(...position)
+  camera.lookAt(...target)
+  camera.updateMatrixWorld()
+  const headTop = ((1 - new Vector3(a.x, 1.75, a.z).project(camera).y) / 2) * 375
+  // The message plate ends 119 px from the top.
+  expect(headTop).toBeGreaterThan(119)
+})

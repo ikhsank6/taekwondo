@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
   <canvas ref="canvas" class="stage"></canvas>
   <PauseOverlay v-if="unsupported" title="Browser ini tidak mendukung WebGL 2." />
   <template v-else-if="hud">
-    <HudBar :hud="hud" />
+    <HudBar :hud="hud" @pause="game?.pause()" />
     <TouchControls v-if="coarse" :touch="touch" :spin-armed="spinArmed" />
     <ul v-else class="hint">
       <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gerak</li>

@@ -13,7 +13,7 @@ Game ini murni hiburan. Tidak berafiliasi dengan, dan tidak didukung oleh, World
 | Tendang kepala | `L` | Kepala |
 | Tendangan putar | `Spasi` + `K` | Putar, lalu Badan |
 | Tangkis | `Shift` (tambah `W` untuk tinggi) | Tahan Tangkis |
-| Jeda | `Esc` | Otomatis saat pindah aplikasi |
+| Jeda | `Esc` | Tombol di kiri atas, atau otomatis saat pindah aplikasi |
 
 ## Menjalankan
 
