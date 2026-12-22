@@ -9,6 +9,11 @@ const EDGE_DISTANCE = 3.0
 const PUNISH_RANGE = 1.4
 const ATTACK_RANGE = 1.5
 const GUARD_RANGE = 1.6
+/** Free ticks between the bot's own attacks. */
+const MIN_PAUSE = 40
+const MAX_PAUSE = 80
+/** Closer than this a round kick only bumps the protector, so the bot makes room first. */
+const JAMMED_RANGE = 0.85
 
 interface Sighting {
   pos: Vec2
@@ -27,12 +32,13 @@ export function createBot(seed: number): Bot {
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
 
   const sightings: Sighting[] = []
-  let attackCooldown = between(20, 50)
+  let attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
   let guardTicks = 0
   let footworkTicks = 0
   let idealDistance = 1.5
   let strafe = 0
   let judgedAttack = -1
+  let punishedAttack = -1
   let response: 'guard' | 'retreat' | 'ignore' = 'ignore'
 
   function look(opponent: FighterState, tick: number): Sighting | null {
@@ -107,12 +113,19 @@ export function createBot(seed: number): Bot {
         return NEUTRAL_INPUT
       }
 
-      if (seen?.phase === 'recovery' && distance <= PUNISH_RANGE) {
+      if (distance < JAMMED_RANGE && distance > 0) {
+        return { ...NEUTRAL_INPUT, moveX: -dx / distance, moveZ: -dz / distance }
+      }
+
+      // One answer per attack: punishing on every tick of a recovery turns into an endless exchange.
+      if (seen?.phase === 'recovery' && seen.attackStart !== punishedAttack && distance <= PUNISH_RANGE) {
+        punishedAttack = seen.attackStart
+        attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
         return { ...NEUTRAL_INPUT, attack: 'body' }
       }
 
       if (distance <= ATTACK_RANGE && attackCooldown <= 0) {
-        attackCooldown = between(20, 50)
+        attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
         guardTicks = random() < 0.35 ? between(20, 40) : 0
         return { ...NEUTRAL_INPUT, ...chooseAttack() }
       }

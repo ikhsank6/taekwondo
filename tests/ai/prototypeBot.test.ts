@@ -94,3 +94,17 @@ it('does not let one side dominate', () => {
   }
   expect(Math.max(...wins)).toBeLessThanOrEqual(65)
 })
+
+it('does not spam jammed kicks against itself', () => {
+  let attacks = 0
+  let scored = 0
+  let touched = 0
+  for (const seed of seeds(20)) {
+    for (const e of playMatch(bot(seed, 0), bot(seed + 1000, 1)).events) {
+      if (e.type === 'attack') attacks++
+      if (e.type === 'hit') e.outcome === 'score' ? scored++ : touched++
+    }
+  }
+  expect(attacks / 40).toBeLessThan(50)
+  expect(scored).toBeGreaterThan(touched)
+})
