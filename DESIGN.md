@@ -1,32 +1,52 @@
 # Arah desain Kyorugi
 
-Gaya: **arcade duel**, dengan tata letak HUD dan tombol transparan mengikuti gambar referensi game taekwondo dari pemilik. Dial: ENERGY 3 / RHYTHM 2 / MOTION 2.
+Gaya: **siaran pertandingan di atas matras**. Adegan 3D selalu menjadi latar, dan antarmuka hanya menumpang di tepinya. Gambar lebih dulu, teks hanya jika gambar tidak cukup. Dial: ENERGY 3 / RHYTHM 2 / MOTION 2.
 
 ## Motif
 
-Satu sudut miring 12°, mengikuti garis kaki saat menendang. Sudut ini dipakai di bar stamina, papan skor, panggilan poin, dan pita menu. Sisi kanan HUD dicerminkan, sehingga kedua sudut mengapit jam. Kontrol sentuh sengaja bulat dan transparan, supaya terpisah dari informasi dan tidak menutupi laga.
+Dua bentuk, keduanya dari matras segi delapan.
+
+- **Segi delapan** berarti bisa ditekan. Dipakai semua tombol berikon dan titik ronde.
+- **Pelat bersudut potong** memuat informasi: papan skor, panggilan wasit, tombol Main, dan gambar arena.
+
+## Ikon
+
+Ikon gerakan adalah siluet Hong yang dijiplak dari model 3D pada saat tendangan mengenai sasaran, jadi gambar di tombol sama dengan gerakan yang keluar. Badan mengikuti warna teks, pelindung memakai warna sudut, dan arah gerak digambar oranye. Skrip pembuatnya `assets-src/icons.mjs`.
+
+Setiap tombol berikon tetap punya nama untuk pembaca layar.
 
 ## Warna
 
 | Nama | Nilai | Dipakai untuk |
 |---|---|---|
-| Tinta | `#0b1020` | Dasar panel dan teks di atas warna terang |
-| Putih | `#ffffff` | Jam, teks, ikon dan garis tepi tombol |
-| Merah | `#c31f1f` | Sudut pemain |
-| Biru | `#1457d9` | Sudut lawan |
-| Oranye | `#f28c28` | Hanya hal yang mendesak atau aksi utama: stamina rendah, 5 detik terakhir, Putar aktif, tombol utama menu |
+| Tinta | `#0b1020` | Dasar pelat, dan teks di atas warna terang |
+| Batu | `#2a3350` | Tombol sekunder di atas tinta |
+| Putih | `#ffffff` | Teks, siluet, pilihan yang sedang aktif |
+| Merah | `#c31f1f`, terang `#ff4b43` | Sudut pemain |
+| Biru | `#1457d9`, terang `#5b93ff` | Sudut lawan |
+| Oranye | `#f9a03f` | Garis tepi matras: tanda arah, Putar aktif, stamina rendah, 5 detik terakhir |
+
+Warna terang dipakai di atas tinta, warna dasar di bawah teks putih. Semua pasangan teks minimal 4,5:1.
 
 ## Huruf
 
-Barlow Condensed. Bentuknya sempit, jadi angka skor bisa besar di layar ponsel. Tampilan memakai 700 italic karena kemiringannya sejalan dengan motif. Teks panduan memakai 600 tegak agar nyaman dibaca.
+Barlow Condensed tegak, 600 dan 700. Bentuknya sempit, jadi angka skor bisa besar di layar ponsel.
 
-## Tata letak
+## Layar
 
-- Bar stamina tipis selebar layar, nama di ujung luar, skor mengapit jam. Panggilan poin tepat di bawah jam dan condong ke sisi yang mendapat poin. Kepala atlet tidak tertutup.
-- Ponsel: bertahan di kiri atas stik, tendangan di kanan. Kepala di atas Badan seperti letak sasarannya, dan Putar di sampingnya karena selalu ditekan sebelum salah satunya.
-- Desktop: petunjuk tombol di dua sudut bawah, tengah matras kosong.
-- Jeda, panduan, jeda ronde, dan hasil laga memakai pita miring melintang. Pita hasil berwarna sudut pemenang.
+- **Intro**, sekitar 3 detik: kedua atlet memberi hormat, Hong menendang, logo muncul saat tendangan kena. Ketukan atau tombol apa pun melewatinya.
+- **Home**: Hong dari dekat di kanan, logo dan Main di kiri, tiga gambar arena di bawahnya. Memilih arena langsung mengganti latar.
+- **Laga**: papan skor di tengah atas dengan jam dan tiga titik ronde, stamina di kedua sisinya. Poin muncul di sisi yang mendapatkannya sebagai ikon teknik dan nilai. Aba-aba wasit tetap berupa teks di tengah.
+- **Kontrol ponsel**: stik dan bertahan di kiri, tendangan di kanan. Kepala di atas Badan seperti letak sasarannya. Saat Putar aktif, kedua tombol tendangan berganti gambar menjadi tendangan putar.
+- **Kontrol desktop**: ikon yang sama dengan tombol keyboard di bawahnya.
+- **Nama tombol** hanya ditulis sampai laga pertama selesai.
+- **Jeda dan hasil**: satu tombol utama di tengah, sisanya sebaris di bawahnya.
+- **Cara main**: pilih gambar gerakan, lalu Hong dan Chung memperagakannya.
+
+## Ukuran
+
+Tombol laga minimal 64 px, tombol kecil 48 px, jarak minimal 8 px. Laga di ponsel hanya mendatar. Home dan Cara main juga bisa dipakai tegak.
 
 ## Gerak
 
-Hanya untuk kejadian: poin masuk, skor berubah, stamina terkuras, pita muncul. Tidak ada animasi berulang, dan semuanya mati saat perangkat meminta gerak dikurangi.
+Hanya untuk kejadian: pindah layar, tombol ditekan, poin masuk, stamina terkuras. Tidak ada animasi antarmuka yang berulang. Saat perangkat meminta gerak dikurangi, semuanya mati dan intro dilewati.

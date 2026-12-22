@@ -21,7 +21,13 @@ Game ini murni hiburan. Tidak berafiliasi dengan, dan tidak didukung oleh, World
 
 Tangkisan aktif yang sesuai sasaran membuat lawan terhenti dan memulihkan stamina. Jika lawan bertahan, gunakan kombinasi mundur dan tendangan badan untuk bertukar posisi. Arah mundur mengikuti letak lawan. Saat stamina habis, kamu masih bisa bergerak sambil menunggu stamina pulih ke 25%.
 
-Buka Jeda lalu Cara main untuk melihat panduan di dalam game.
+Tombol tanda tanya di halaman utama dan di layar jeda membuka Cara main. Pilih satu gerakan, lalu kedua atlet memperagakannya.
+
+Nama di bawah tombol hanya tampil sampai kamu menyelesaikan satu laga. Setelah itu tombol hanya memakai gambar.
+
+## Arena
+
+Pilih Haneul, Dojang, atau Senja di halaman utama. Pilihan terakhir diingat di browser. Alamat dengan `?arena=dojang` atau `?arena=senja` langsung membuka arena itu.
 
 ## Menjalankan
 
@@ -44,4 +50,6 @@ Tambahkan `?debug` di alamat untuk melihat fps, jarak, dan fase gerakan.
 ## Dokumen
 
 - [Rancangan game (PRD)](docs/PRD.md)
+- [Arah desain](DESIGN.md)
+- [Berkas sumber model, arena, dan ikon](assets-src/README.md)
 - [Lembar uji main tahap 0](docs/playtests/stage-0.md)

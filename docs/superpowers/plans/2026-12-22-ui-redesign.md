@@ -17,6 +17,12 @@
 - Tombol besar minimal 64 px, kecil 48 px, jarak minimal 8 px.
 - Pesan commit bahasa Inggris, Conventional Commits, tanpa atribusi AI.
 
+## Catatan pelaksanaan
+
+- Alat ikon menjadi skrip Node `assets-src/icons.mjs` dan hasilnya `src/ui/poses.ts`, bukan halaman HTML.
+- `View.setShot()` menggantikan `showcase()`. Intro dan peragaan gerakan berada di `src/app/scenes.ts`.
+- Tugas 3 sampai 5 masuk dalam satu commit karena `App.vue`, `HudSnapshot`, dan gaya CSS saling bergantung.
+
 ## Review Focus
 
 1. Penyimpanan browser ditolak atau berisi nilai rusak: arena kembali ke Haneul dan game tetap jalan. (Task 2)
@@ -31,9 +37,9 @@
 
 **Interfaces:** Produces `type MoveIcon = 'body' | 'head' | 'spin' | 'spinBody' | 'spinHead' | 'guard' | 'counter' | 'breaker' | 'step' | 'hong' | 'chung'`; `MOVE_ICONS: Record<MoveIcon, { box: string; layers: string[] }>`; `<ActionIcon :name />`.
 
-- [ ] Alat memuat GLB, menahan klip pada waktu kontak, merender siluet, menjiplak kontur menjadi path
-- [ ] Uji: setiap nama punya kotak pandang dan path tidak kosong, svg `aria-hidden`
-- [ ] Commit `feat(ui): draw action icons from the athlete's own poses`
+- [x] Alat memuat GLB, menahan klip pada waktu kontak, merender siluet, menjiplak kontur menjadi path
+- [x] Uji: setiap nama punya kotak pandang dan path tidak kosong, svg `aria-hidden`
+- [x] Commit `feat(ui): draw action icons from the athlete's own poses`
 
 ### Task 2: View untuk home dan pilihan arena
 
@@ -41,9 +47,9 @@
 
 **Interfaces:** Produces `View.setArena(name): Promise<void>`, `View.showcase(timeTicks: number, move: ShowMove | null): void`, `showcaseCamera(aspect)`, `loadPrefs(): { arena, played }`, `savePrefs(patch)`.
 
-- [ ] Uji `prefs`: nilai bawaan, nilai rusak, penyimpanan yang melempar galat
-- [ ] Uji kamera: Hong di paruh kanan saat mendatar, di paruh atas saat tegak
-- [ ] Commit `feat(render): show one athlete up close and swap arenas`
+- [x] Uji `prefs`: nilai bawaan, nilai rusak, penyimpanan yang melempar galat
+- [x] Uji kamera: Hong di paruh kanan saat mendatar, di paruh atas saat tegak
+- [x] Commit `feat(render): show one athlete up close and swap arenas`
 
 ### Task 3: Intro, home, dan alur layar
 
@@ -51,9 +57,9 @@
 
 **Interfaces:** Produces `createIntro(view): { frame(ms): 'play' | 'impact' | 'done' }`; `HomeScreen` props `stage: 'logo' | 'ready'`, `arena`, emits `play`, `arena`, `help`.
 
-- [ ] Uji intro: tendangan Hong kena, selesai kurang dari 4 detik, sama pada 30 dan 60 fps
-- [ ] Uji home: Main, pilih arena dengan status terpilih, tidak ada tombol aktif sebelum `ready`
-- [ ] Commit `feat(ui): open with an intro and a home screen`
+- [x] Uji intro: tendangan Hong kena, selesai kurang dari 4 detik, sama pada 30 dan 60 fps
+- [x] Uji home: Main, pilih arena dengan status terpilih, tidak ada tombol aktif sebelum `ready`
+- [x] Commit `feat(ui): open with an intro and a home screen`
 
 ### Task 4: Tombol laga dan HUD
 
@@ -61,8 +67,8 @@
 
 **Interfaces:** Produces `interface Call { text: string; points: number | null; icon: IconName | null }`, `describeEvent(e): Call | null`, `HudSnapshot.call: Call | null` (menggantikan `message`), prop `labels: boolean` pada `TouchControls` dan `KeyHints`.
 
-- [ ] Uji: poin memakai ikon teknik, aba-aba tetap teks, `labels=false` menyembunyikan nama tetapi `aria-label` tetap ada
-- [ ] Commit `feat(ui): rebuild the match controls and HUD around icons`
+- [x] Uji: poin memakai ikon teknik, aba-aba tetap teks, `labels=false` menyembunyikan nama tetapi `aria-label` tetap ada
+- [x] Commit `feat(ui): rebuild the match controls and HUD around icons`
 
 ### Task 5: Jeda, hasil, cara main
 
@@ -70,12 +76,12 @@
 
 **Interfaces:** `MoveGuide` props `coarse`, emits `show(move)`, `close`.
 
-- [ ] Uji: fokus ke tombol utama, Escape menutup, memilih gerakan memancarkan `show`
-- [ ] Commit `feat(ui): replace the text guide with a live demonstration`
+- [x] Uji: fokus ke tombol utama, Escape menutup, memilih gerakan memancarkan `show`
+- [x] Commit `feat(ui): replace the text guide with a live demonstration`
 
 ### Task 6: Verifikasi dan dokumen
 
-- [ ] Tangkapan layar pada 844×390, 667×375, 390×844, 1440×810, dan gerak dikurangi
-- [ ] Kontras teks minimal 4.5:1, laga penuh dimainkan sampai hasil, konsol bersih, `pnpm test`, `pnpm build`
-- [ ] Perbarui `DESIGN.md`, `README.md`, PRD 9.1
-- [ ] Commit `docs: describe the new screens and design direction`
+- [x] Tangkapan layar pada 844×390, 667×375, 390×844, 1440×810, dan gerak dikurangi
+- [x] Kontras teks minimal 4.5:1, laga penuh dimainkan sampai hasil, konsol bersih, `pnpm test`, `pnpm build`
+- [x] Perbarui `DESIGN.md`, `README.md`, PRD 9.1
+- [x] Commit `docs: describe the new screens and design direction`

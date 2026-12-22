@@ -39,3 +39,13 @@ pnpm test
 - `athlete.py` membentuk atlet dan perlengkapan. `motion.py` mengatur gerak berdasarkan `src/data/moves.json`.
 - `haneul.py` membentuk aula, lampion, beduk, dan matras segi delapan. `mesh.py` menyediakan fungsi geometri bersama.
 - `public/models/chung.glb`, `hong.glb`, dan `arena-haneul.glb` dimuat oleh Three.js. Haneul menjadi arena awal. Gunakan `?arena=dojang` atau `?arena=senja` untuk memilih latar lain.
+
+## Ikon tombol dan gambar arena
+
+`icons.mjs` menjiplak siluet atlet dari `hong.glb` dan `chung.glb` menjadi path SVG di `src/ui/poses.ts`. Jalankan lagi setelah bentuk atlet atau gerakannya berubah.
+
+```sh
+node assets-src/icons.mjs
+```
+
+`public/arenas/` memuat tangkapan layar tiap arena berukuran 640 × 360 untuk pilihan di halaman utama. `public/icon.svg` memakai siluet tendangan kepala. Keduanya dibuat manual, jadi perbarui jika arena atau atlet berubah banyak.

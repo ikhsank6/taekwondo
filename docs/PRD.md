@@ -413,22 +413,24 @@ Daftar wajib dari [WT 4.2.2]:
 
 ```text
 +--------------------------------------------------------------+
-|  BIRU  Raka       12  |  R2   0:47  |   8      Dimas  MERAH   |
-|  Ronde *              |             |                Ronde    |
-|  Gam-jeom 1           |             |            Gam-jeom 3   |
+| (jeda)                                                       |
+|  [Hong] ########--   12 |  0:47  |  8   --######## [Chung]    |
+|         gam-jeom 1      |  o o . |          gam-jeom 3       |
+|              (ikon) +4                                       |
 |                                                              |
 |                       (area laga)                            |
 |                                                              |
-|                 +4  Dwi chagi, badan                         |
-|  Stamina ########--                      --######## Stamina  |
+|  stik, bertahan                                  tendangan   |
 +--------------------------------------------------------------+
 ```
 
-- Setiap poin menampilkan nilai, nama teknik, dan sasarannya.
-- Setiap gam-jeom menampilkan alasannya, misalnya "Keluar garis".
+- Pemain (merah) di kiri dan lawan (biru) di kanan, sesuai posisi awal atlet. Tiga titik di bawah jam menunjukkan ronde.
+- Setiap poin menampilkan nilai dan ikon tekniknya. Siluet ikon sudah membedakan sasaran badan dan kepala. Nama teknik dibacakan pembaca layar dan tertulis di Cara main.
+- Setiap gam-jeom menampilkan aba-aba wasit dan ikon alasannya, misalnya "Kal-yeo" dengan ikon keluar garis. Alasan lengkapnya dibacakan pembaca layar.
 - Sepuluh detik terakhir ditandai dengan perubahan waktu dan suara, karena sebagian pelanggaran bernilai 2.
 - Di ponsel, permainan hanya dalam posisi mendatar. Posisi tegak menampilkan ajakan memutar ponsel.
-- Di ponsel, skor dan waktu dipadatkan di atas, stamina menjadi bar panjang di atas skor, dan sudut bawah dikosongkan untuk stik dan tombol. Tangkis di kiri, tendangan di kanan.
+- Di ponsel, skor, waktu, dan stamina dipadatkan dalam satu baris di atas, dan sudut bawah dikosongkan untuk stik dan tombol. Tangkis di kiri, tendangan di kanan.
+- Nama tombol ditulis sampai laga pertama selesai. Setelah itu tombol hanya memakai ikon.
 - HUD menghindari poni layar dan garis navigasi bawah.
 - Mode "bar" opsional: aturan WT mengizinkan papan skor berbentuk Health Bar [WT 13.8].
 
