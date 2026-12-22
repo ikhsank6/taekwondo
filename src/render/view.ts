@@ -6,6 +6,8 @@ import { createMat } from './mat'
 import { poseFor } from './pose'
 
 const FLASH_TICKS = 6
+/** Share of the remaining distance the camera covers each frame. */
+const CAMERA_EASE = 0.12
 
 export interface View {
   draw(prev: SimState, curr: SimState, alpha: number): void
@@ -29,6 +31,10 @@ export function createView(canvas: HTMLCanvasElement): View {
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 60)
   const flashUntil = [0, 0]
   let lastTick = 0
+  const wanted = new THREE.Vector3()
+  const lookingAt = new THREE.Vector3()
+  const wantedTarget = new THREE.Vector3()
+  let settled = false
 
   const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
@@ -44,7 +50,10 @@ export function createView(canvas: HTMLCanvasElement): View {
   return {
     resize,
     draw(prev, curr, alpha) {
-      if (curr.tick < lastTick) flashUntil.fill(0)
+      if (curr.tick < lastTick) {
+        flashUntil.fill(0)
+        settled = false
+      }
       lastTick = curr.tick
       for (const side of [0, 1] as const) {
         const before = prev.fighters[side]
@@ -67,8 +76,13 @@ export function createView(canvas: HTMLCanvasElement): View {
 
       const [a, b] = fighters
       const { position, target } = frameCamera(a.root.position, b.root.position, camera.aspect)
-      camera.position.set(...position)
-      camera.lookAt(...target)
+      wanted.set(...position)
+      wantedTarget.set(...target)
+      const ease = settled ? CAMERA_EASE : 1
+      settled = true
+      camera.position.lerp(wanted, ease)
+      lookingAt.lerp(wantedTarget, ease)
+      camera.lookAt(lookingAt)
       renderer.render(scene, camera)
     },
     dispose() {

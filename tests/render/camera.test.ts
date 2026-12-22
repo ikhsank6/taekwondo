@@ -29,10 +29,47 @@ it.each(ASPECTS.flatMap((aspect) => PAIRS.map(([a, b]) => ({ aspect, a, b }))))(
   },
 )
 
-it('stays on the operations-table side, level with the midpoint', () => {
+function view(a: Vec2, b: Vec2, aspect = 16 / 9) {
+  const { position, target } = frameCamera(a, b, aspect)
+  const camera = new PerspectiveCamera(CAMERA_FOV, aspect)
+  camera.position.set(...position)
+  camera.lookAt(...target)
+  camera.updateMatrixWorld()
+  const screenX = (p: Vec2) => new Vector3(p.x, 1.2, p.z).project(camera).x
+  const yaw = Math.atan2(target[0] - position[0], position[2] - target[2])
+  return { position, target, yaw, screenX }
+}
+
+it('stays on the operations-table side and turns no more than 35 degrees', () => {
+  for (let degrees = -180; degrees <= 180; degrees += 5) {
+    const r = (degrees * Math.PI) / 180
+    const a = { x: -Math.cos(r), z: -Math.sin(r) }
+    const b = { x: Math.cos(r), z: Math.sin(r) }
+    const { position, target, yaw } = view(a, b)
+    expect(position[2]).toBeGreaterThan(target[2])
+    expect(Math.abs(yaw)).toBeLessThanOrEqual((35 * Math.PI) / 180 + 1e-9)
+  }
+})
+
+it('faces the pair square on when they stand side by side', () => {
+  expect(view({ x: -1, z: 0.5 }, { x: 1, z: 0.5 }).yaw).toBeCloseTo(0, 9)
+})
+
+it('never hides one fighter behind the other after circling', () => {
+  for (let degrees = 0; degrees < 360; degrees += 5) {
+    const r = (degrees * Math.PI) / 180
+    const a = { x: -0.6 * Math.cos(r), z: -0.6 * Math.sin(r) }
+    const b = { x: 0.6 * Math.cos(r), z: 0.6 * Math.sin(r) }
+    const { screenX } = view(a, b)
+    // A torso is about 0.4 m wide, roughly 0.07 of the half screen at this range.
+    expect(Math.abs(screenX(a) - screenX(b))).toBeGreaterThan(0.1)
+  }
+})
+
+it('keeps blue on the left while blue is left of red', () => {
   for (const [a, b] of PAIRS) {
-    const { position } = frameCamera(a, b, 16 / 9)
-    expect(position[2]).toBeGreaterThan(Math.max(a.z, b.z))
-    expect(position[0]).toBeCloseTo((a.x + b.x) / 2, 9)
+    if (a.x >= b.x) continue
+    const { screenX } = view(a, b)
+    expect(screenX(a)).toBeLessThan(screenX(b))
   }
 })
