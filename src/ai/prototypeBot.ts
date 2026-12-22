@@ -4,16 +4,44 @@ import { MOVES, movePhase, type MovePhase } from '../sim/moves'
 import { NEUTRAL_INPUT, type FighterState, type InputFrame, type MoveId, type Side, type Vec2 } from '../sim/types'
 import { createRng } from './rng'
 
-const REACTION_TICKS = 14
 const EDGE_DISTANCE = 3.0
 const PUNISH_RANGE = 1.4
 const ATTACK_RANGE = 1.5
 const GUARD_RANGE = 1.6
-/** Free ticks between the bot's own attacks. */
-const MIN_PAUSE = 40
-const MAX_PAUSE = 80
-/** Closer than this a round kick only bumps the protector, so the bot makes room first. */
-const JAMMED_RANGE = 0.85
+/** Tired kicks land without the power to score, so the bot stops at one mark and starts again at the other. */
+const WINDED = 35
+const RESTED = 60
+
+interface Skill {
+  /** Ticks before the bot sees what the player did. */
+  reaction: number
+  /** Free ticks between its own attacks, shortest and longest. */
+  pause: readonly [number, number]
+  /** Closer than this it makes room first. A kick from too near only bumps the protector. */
+  room: number
+  /** What it does about a kick it has seen coming, as shares of 1. The rest is taken standing still. */
+  counter: number
+  guard: number
+  retreat: number
+  /** How often it kicks into the player's recovery. */
+  punish: number
+  /** How often it goes round a raised guard. */
+  breaker: number
+  /** Shares of plain trunk and head kicks. The rest are spinning ones. */
+  body: number
+  head: number
+}
+
+/** The levels differ in speed and judgement only. Every bot obeys the same rules and has the same strength. */
+export const LEVELS = {
+  easy: { reaction: 30, pause: [130, 230], room: 0.85, counter: 0, guard: 0.12, retreat: 0.1, punish: 0.05, breaker: 0.05, body: 0.8, head: 0.17 },
+  medium: { reaction: 14, pause: [40, 80], room: 0.95, counter: 0, guard: 0.45, retreat: 0.2, punish: 1, breaker: 0.46, body: 0.55, head: 0.25 },
+  hard: { reaction: 9, pause: [26, 56], room: 1.12, counter: 0.22, guard: 0.43, retreat: 0.2, punish: 1, breaker: 0.8, body: 0.45, head: 0.27 },
+} as const satisfies Record<string, Skill>
+
+export type Level = keyof typeof LEVELS
+
+export const isLevel = (name: unknown): name is Level => typeof name === 'string' && Object.hasOwn(LEVELS, name)
 
 interface Sighting {
   pos: Vec2
@@ -28,19 +56,21 @@ export interface Bot {
   next(match: MatchState, self: Side): InputFrame
 }
 
-export function createBot(seed: number): Bot {
+export function createBot(seed: number, level: Level = 'medium'): Bot {
+  const skill: Skill = LEVELS[level]
   const random = createRng(seed)
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1))
 
   const sightings: Sighting[] = []
-  let attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
+  let attackCooldown = between(...skill.pause)
   let guardTicks = 0
   let footworkTicks = 0
   let idealDistance = 1.5
   let strafe = 0
+  let winded = false
   let judgedAttack = -1
   let punishedAttack = -1
-  let response: 'guard' | 'retreat' | 'ignore' = 'ignore'
+  let response: 'counter' | 'guard' | 'retreat' | 'ignore' = 'ignore'
 
   function look(opponent: FighterState, tick: number): Sighting | null {
     sightings.push({
@@ -50,15 +80,16 @@ export function createBot(seed: number): Bot {
       moveId: opponent.action?.moveId ?? null,
       attackStart: opponent.action ? tick - opponent.action.tick : -1,
     })
-    if (sightings.length <= REACTION_TICKS) return null
+    if (sightings.length <= skill.reaction) return null
     return sightings.shift()!
   }
 
   function chooseAttack(): Pick<InputFrame, 'attack' | 'spin'> {
     const roll = random()
-    if (roll < 0.55) return { attack: 'body', spin: false }
-    if (roll < 0.8) return { attack: 'head', spin: false }
-    return { attack: roll < .93 ? 'body' : 'head', spin: true }
+    if (roll < skill.body) return { attack: 'body', spin: false }
+    const plain = skill.body + skill.head
+    if (roll < plain) return { attack: 'head', spin: false }
+    return { attack: roll < plain + (1 - plain) * 0.65 ? 'body' : 'head', spin: true }
   }
 
   function walk(me: FighterState, seen: Sighting | null): InputFrame {
@@ -90,6 +121,7 @@ export function createBot(seed: number): Bot {
       const seen = look(match.sim.fighters[self === 0 ? 1 : 0], match.sim.tick)
       if (movePhase(me) !== 'free') return NEUTRAL_INPUT
       attackCooldown--
+      winded = me.stamina < (winded ? RESTED : WINDED)
 
       if (octagonDistance(me.pos) > EDGE_DISTANCE) {
         const length = Math.sqrt(me.pos.x * me.pos.x + me.pos.z * me.pos.z)
@@ -104,8 +136,14 @@ export function createBot(seed: number): Bot {
         if (seen.attackStart !== judgedAttack) {
           judgedAttack = seen.attackStart
           const roll = random()
-          response = roll < 0.45 ? 'guard' : roll < 0.65 ? 'retreat' : 'ignore'
+          const { counter, guard, retreat } = skill
+          response =
+            roll < counter ? 'counter'
+            : roll < counter + guard ? 'guard'
+            : roll < counter + guard + retreat ? 'retreat'
+            : 'ignore'
         }
+        if (response === 'counter') return { ...NEUTRAL_INPUT, guard: 'focus' }
         if (response === 'guard') {
           return { ...NEUTRAL_INPUT, guard: MOVES[seen.moveId].target === 'head' ? 'high' : 'low' }
         }
@@ -115,21 +153,23 @@ export function createBot(seed: number): Bot {
         return NEUTRAL_INPUT
       }
 
-      if (distance < JAMMED_RANGE && distance > 0) {
+      if (distance < skill.room && distance > 0) {
         return { ...NEUTRAL_INPUT, moveX: -dx / distance, moveZ: -dz / distance }
       }
 
       // One answer per attack: punishing on every tick of a recovery turns into an endless exchange.
-      if (seen?.phase === 'recovery' && seen.attackStart !== punishedAttack && distance <= PUNISH_RANGE) {
+      if (!winded && seen?.phase === 'recovery' && seen.attackStart !== punishedAttack && distance <= PUNISH_RANGE) {
         punishedAttack = seen.attackStart
-        attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
-        return { ...NEUTRAL_INPUT, attack: 'body' }
+        if (skill.punish === 1 || random() < skill.punish) {
+          attackCooldown = between(...skill.pause)
+          return { ...NEUTRAL_INPUT, attack: 'body' }
+        }
       }
 
-      if (distance <= ATTACK_RANGE && attackCooldown <= 0) {
-        attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
+      if (!winded && distance <= ATTACK_RANGE && attackCooldown <= 0) {
+        attackCooldown = between(...skill.pause)
         guardTicks = random() < 0.35 ? between(20, 40) : 0
-        if (seen?.guarding && random() < .46) {
+        if (seen?.guarding && random() < skill.breaker) {
           return { ...NEUTRAL_INPUT, moveX: -me.facing.x, attack: 'body' }
         }
         return { ...NEUTRAL_INPUT, ...chooseAttack() }

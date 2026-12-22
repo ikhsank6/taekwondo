@@ -176,6 +176,12 @@ kbd {
   display: block;
   width: 100%;
 }
+.wordmark .ghost {
+  opacity: 0.2;
+}
+.wordmark .kick {
+  fill: var(--red-lit);
+}
 .wordmark .ink {
   transition: clip-path 0.3s ease-out;
 }
@@ -198,7 +204,7 @@ kbd {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: 1fr auto auto 1fr auto / auto 1fr;
+  grid-template: 1fr auto auto auto 1fr auto / auto 1fr;
   justify-items: start;
   padding: calc(var(--safe-top) + var(--edge)) calc(var(--safe-right) + var(--edge))
     calc(var(--safe-bottom) + var(--edge)) calc(var(--safe-left) + clamp(28px, 5.5vw, 96px));
@@ -244,8 +250,53 @@ kbd {
 .play:focus-visible {
   outline: none;
 }
+.levels {
+  grid-row: 4;
+  display: flex;
+  gap: 8px;
+  margin-top: clamp(12px, 2.6vh, 26px);
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+}
+.level .cut {
+  --c: 0.45em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: max(44px, 2.1em);
+  padding-inline: 0.75em;
+  background: var(--slate);
+}
+.level:hover .cut {
+  background: #3d496e;
+}
+.level[aria-pressed='true'] .cut {
+  background: #fff;
+  color: var(--ink);
+}
+.level:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.belt {
+  width: 1.25em;
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: bevel;
+}
+.medium .belt {
+  fill: var(--blue-lit);
+}
+.hard .belt {
+  fill: var(--ink);
+  stroke: #fff;
+}
+.hard[aria-pressed='true'] .belt {
+  stroke: #8f98b5;
+}
 .arenas {
-  grid-row: 5;
+  grid-row: 6;
   display: flex;
   gap: 10px;
 }
@@ -279,60 +330,95 @@ kbd {
   outline: 3px solid var(--orange);
   outline-offset: 3px;
 }
-.help {
+.corner-buttons {
+  display: flex;
+  gap: 12px;
   position: absolute;
   top: calc(var(--safe-top) + var(--edge));
   right: calc(var(--safe-right) + var(--edge));
 }
 
-/* Match: the scoreboard in the middle, stamina running out towards it from each corner. */
+/* Match: a portrait in each corner with its stamina running out of it, and the scoreboard between. */
+.frame {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(#0b1020c0, transparent 30%),
+    linear-gradient(0deg, #0b1020a8, transparent 38%);
+  pointer-events: none;
+}
 .hud {
+  --portrait: 4.3em;
+  --board: 12em;
   position: fixed;
   inset: 0 0 auto;
   display: flex;
-  align-items: flex-start;
-  gap: 0.6em;
-  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + var(--edge)) 0 calc(var(--safe-left) + var(--edge));
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + var(--edge) + 58px) 0 calc(var(--safe-left) + var(--edge));
   font-size: var(--hud);
   pointer-events: none;
 }
+/* Both corners take the room left beside the pause button, so the two bars are the same length. */
 .corner {
-  flex: 1 1 0;
-  min-width: 0;
+  width: min(20em, calc(50vw - max(var(--safe-left), var(--safe-right)) - var(--edge) - 58px - var(--board) / 2 - 0.6em));
+  height: var(--portrait);
   display: grid;
-  grid-template: auto auto / auto 1fr;
+  grid-template: 1.15em auto / var(--portrait) 1fr;
+  align-content: center;
   align-items: center;
-  gap: 0.35em 0.5em;
+  row-gap: 0.25em;
 }
 .corner.blue {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr var(--portrait);
 }
-.corner .head {
-  width: 2.7em;
-  padding: 0.3em;
-  background: var(--glass);
+.portrait {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1 / 3 / 2;
+  width: var(--portrait);
+  height: var(--portrait);
   clip-path: var(--octagon);
+  background: linear-gradient(150deg, #fff, var(--gear) 38%, var(--side));
 }
-.corner.blue .head {
-  grid-area: 1 / 2;
+.corner.blue .portrait {
+  grid-area: 1 / 2 / 3 / 3;
   /* The opponent faces the player. */
   transform: scaleX(-1);
 }
+.portrait::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  clip-path: var(--octagon);
+  background: radial-gradient(circle at 60% 30%, #56628c, var(--ink) 78%);
+}
+.portrait img {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  clip-path: var(--octagon);
+}
 .stamina {
-  --c: 0.35em;
+  --c: 0.8em;
   position: relative;
-  height: 0.95em;
+  height: 1.15em;
+  /* It starts behind the portrait. */
+  margin-left: -0.7em;
   background: var(--glass);
-  clip-path: polygon(
-    var(--c) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, var(--c) 100%, 0 50%
-  );
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--c)) 100%, 0 100%);
+}
+.corner.blue .stamina {
+  grid-area: 1 / 1;
+  margin: 0 -0.7em 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--c) 100%);
 }
 .lost,
 .fill,
 .goal {
   position: absolute;
   inset-block: 0;
-  right: 0;
+  left: 0;
 }
 .lost {
   background: #fff;
@@ -347,42 +433,44 @@ kbd {
   background: repeating-linear-gradient(115deg, var(--orange) 0 0.35em, #7a4a14 0 0.7em);
 }
 .goal {
-  right: var(--at);
+  left: var(--at);
   width: 3px;
   background: #fff;
 }
-.corner.blue .stamina {
-  grid-area: 1 / 1;
-}
 .corner.blue :is(.lost, .fill) {
-  right: auto;
-  left: 0;
+  right: 0;
+  left: auto;
 }
 .corner.blue .goal {
-  right: auto;
-  left: var(--at);
+  right: var(--at);
+  left: auto;
 }
-.fouls {
-  grid-area: 2 / 2;
-  justify-self: start;
+.who {
   display: flex;
   align-items: center;
-  gap: 0.35em;
-  padding: 0.1em 0.5em;
-  background: var(--glass);
-  color: var(--orange);
-  font-size: 1.1em;
+  gap: 0.5em;
+  padding-inline: 0.45em;
+  font-size: 1.15em;
   font-weight: 700;
+  line-height: 1;
+}
+.corner.blue .who {
+  grid-area: 2 / 1;
+  flex-direction: row-reverse;
+}
+.fouls {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--orange);
 }
 .fouls .icon {
   width: 1em;
 }
-.corner.blue .fouls {
-  grid-area: 2 / 1;
-  justify-self: end;
-}
 .board {
-  flex: none;
+  position: absolute;
+  left: 50%;
+  translate: -50%;
   display: flex;
   background: var(--ink);
 }
@@ -431,16 +519,15 @@ kbd {
 .pause {
   --size: 48px;
   position: fixed;
-  top: calc(var(--safe-top) + 14px + 2.7 * var(--hud));
-  left: calc(var(--safe-left) + var(--edge));
+  top: calc(var(--safe-top) + 10px);
+  right: calc(var(--safe-right) + var(--edge));
   z-index: 1;
 }
 
-/* A point is called under the stamina of the fighter who earned it: beside the board, so it never
+/* A point is called under the portrait of the fighter who earned it: out in the corner, so it never
    covers a head, and on a fixed side, so it does not depend on colour alone. What the referee calls
    stops the fight, and stands in the middle. */
 .call {
-  --beside: calc(6 * var(--hud) + 10px);
   position: fixed;
   top: calc(var(--safe-top) + 18px + 3.5 * var(--hud));
   left: 50%;
@@ -462,16 +549,17 @@ kbd {
   width: 1.45em;
 }
 .beside.red {
-  left: auto;
-  right: calc(50% + var(--beside));
+  left: calc(var(--safe-left) + var(--edge));
   translate: none;
 }
 .beside.blue {
-  left: calc(50% + var(--beside));
+  right: calc(var(--safe-right) + var(--edge) + 58px);
+  left: auto;
   translate: none;
 }
 .beside {
-  top: calc(var(--safe-top) + 10px + 2.2 * var(--hud));
+  top: calc(var(--safe-top) + 16px + 4.3 * var(--hud));
+  font-size: calc(1.75 * var(--hud));
 }
 /* The computer kicks towards the player. */
 .call.blue .icon {
@@ -492,89 +580,112 @@ kbd {
   pointer-events: none;
 }
 
-/* Left thumb moves and guards, right thumb kicks. */
+/* The left thumb only moves. Everything else lies on an arc round the trunk kick, within reach of the
+   right one, so a guard can be held while stepping. */
 .stick {
   position: fixed;
   left: calc(var(--safe-left) + var(--edge));
   bottom: calc(var(--safe-bottom) + 14px);
-  width: 136px;
-  height: 136px;
-  display: grid;
-  place-items: center;
-  clip-path: var(--octagon);
-  background: #0b102099;
+  width: 208px;
+  height: 140px;
   touch-action: none;
 }
 .arrows {
-  position: absolute;
-  inset: 0;
-  opacity: 0.75;
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #ffffffd9;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: bevel;
   pointer-events: none;
 }
-.knob {
-  width: 54px;
-  height: 54px;
-  clip-path: var(--octagon);
-  background: #fff;
-  pointer-events: none;
+.arrows .on {
+  fill: var(--orange);
 }
-.defence,
 .kicks {
+  --main: 120px;
+  --reach: 150px;
   position: fixed;
-  display: grid;
-  gap: 10px;
-}
-.defence {
-  --size: 72px;
-  left: calc(var(--safe-left) + var(--edge));
-  bottom: calc(var(--safe-bottom) + 160px);
-  grid-auto-flow: column;
-}
-/* Head above trunk like the targets. Spin touches both, because one of them always follows it. */
-.kicks {
   right: calc(var(--safe-right) + var(--edge));
   bottom: calc(var(--safe-bottom) + 14px);
-  grid-template: '. head' 'spin body' / auto auto;
-  align-items: end;
-  justify-items: end;
+  width: var(--main);
+  height: var(--main);
 }
-.kicks .head {
-  --size: 88px;
-  grid-area: head;
+.kicks .oct {
+  position: absolute;
+  left: calc(50% + cos(var(--at)) * var(--reach) - var(--size) / 2);
+  top: calc(50% - sin(var(--at)) * var(--reach) - var(--size) / 2);
 }
 .kicks .body {
-  --size: 100px;
-  grid-area: body;
+  --size: var(--main);
+  left: 0;
+  top: 0;
 }
 .kicks .spin {
-  --size: 80px;
-  grid-area: spin;
+  --at: 183deg;
+  --size: calc(var(--main) * 0.6);
 }
-:is(.kicks, .defence) .icon {
+.kicks .head {
+  --at: 147deg;
+  --size: calc(var(--main) * 0.73);
+}
+.kicks .guard {
+  --at: 112deg;
+  --size: calc(var(--main) * 0.6);
+}
+.kicks .focus {
+  --at: 81deg;
+  --size: calc(var(--main) * 0.54);
+}
+.kicks .icon {
   width: calc(var(--size) * 0.62);
 }
-:is(.kicks, .defence) .face:has(> span) .icon {
-  width: calc(var(--size) * 0.56);
+.kicks .face:has(> span) .icon {
+  width: calc(var(--size) * 0.5);
 }
-:is(.kicks, .defence) .face > span {
-  margin-top: 2px;
-  font-size: 0.95rem;
+.kicks .face > span {
+  font-size: 0.9rem;
+  line-height: 1.1;
 }
-.defence .slide {
+
+/* Things to fight with look like medals: a bright rim round a lit plate. */
+.medals .face {
+  --plate: radial-gradient(circle at 50% 28%, #3d4a75, var(--ink) 80%);
+  background: linear-gradient(150deg, #fff, #8f98b5 36%, #3c476c);
+}
+.medals .face::before {
+  content: '';
   position: absolute;
-  inset: 27% auto auto 5px;
-  height: 46%;
+  inset: 3px;
+  clip-path: var(--octagon);
+  background: var(--plate);
+}
+.medals .face > * {
+  position: relative;
+}
+.medals .face > .slide {
+  position: absolute;
+  inset: 20% auto auto 9%;
+  height: 38%;
   width: 8px;
   opacity: 0.75;
 }
-.spin.armed .face {
-  background: var(--orange);
+.medals .main .face {
+  --plate: radial-gradient(circle at 50% 28%, #e23a32, #9c1515 80%);
+}
+.medals .oct:active .face {
+  --plate: #fff;
+}
+.medals .spin.armed .face {
+  --plate: var(--orange);
   color: var(--ink);
   --mark: var(--ink);
   --gear: var(--red);
 }
-.tired .main .face {
-  background: var(--glass);
+.medals.tired .main .face {
+  --plate: var(--ink);
+  background: #3c476c;
   color: #ffffff80;
 }
 
@@ -808,7 +919,7 @@ kbd {
 }
 
 @media (min-width: 1000px) and (min-height: 560px) {
-  .help,
+  .corner-buttons .oct,
   .back {
     --size: 68px;
   }
@@ -833,10 +944,14 @@ kbd {
   }
 }
 @media (orientation: portrait) {
+  /* Side by side they would cover the athlete's head. */
+  .corner-buttons {
+    flex-direction: column;
+  }
   .home {
-    grid-template: 1fr auto auto auto / 1fr;
+    grid-template: 1fr auto auto auto auto / 1fr;
     justify-items: center;
-    gap: 22px;
+    gap: 16px;
     padding-inline: 24px;
   }
   .home.ready {
@@ -853,8 +968,15 @@ kbd {
   .play .cut {
     justify-content: center;
   }
+  .levels {
+    margin-top: 0;
+    width: min(100%, 440px);
+  }
+  .level {
+    flex: 1;
+  }
   .arenas {
-    grid-row: 4;
+    grid-row: 5;
     width: min(100%, 440px);
   }
   .arena {
@@ -881,30 +1003,44 @@ kbd {
     width: calc(4 * min(20vw, 84px) + 30px);
   }
 }
-/* Narrow phones: the call stays clear of the pause button. */
+/* Narrow phones: a smaller board leaves room for the bars. */
 @media (max-width: 740px) {
+  .hud {
+    --portrait: 3.7em;
+    --board: 10em;
+  }
+  .score {
+    width: 2.8em;
+  }
+  .clock {
+    width: 4.4em;
+  }
   .call {
     font-size: calc(1.65 * var(--hud));
+  }
+  .beside {
+    top: calc(var(--safe-top) + 14px + 3.7 * var(--hud));
   }
 }
 /* Short phones: everything the thumbs need still fits under the HUD. */
 @media (max-height: 360px) and (orientation: landscape) {
+  .brand {
+    width: 220px;
+  }
+  .play {
+    margin-top: 12px;
+    font-size: 1.7rem;
+  }
+  .levels {
+    margin-top: 10px;
+  }
   .stick {
-    width: 116px;
-    height: 116px;
+    width: 178px;
+    height: 120px;
   }
-  .defence {
-    --size: 64px;
-    bottom: calc(var(--safe-bottom) + 138px);
-  }
-  .kicks .head {
-    --size: 78px;
-  }
-  .kicks .body {
-    --size: 88px;
-  }
-  .kicks .spin {
-    --size: 72px;
+  .kicks {
+    --main: 100px;
+    --reach: 126px;
   }
 }
 

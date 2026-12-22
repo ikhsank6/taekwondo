@@ -12,18 +12,19 @@ const props = defineProps<{
   tired?: boolean
 }>()
 
-const knob = ref({ x: 0, y: 0 })
+/** How far an arrow has to be pushed before it lights up. */
+const LIT = 0.38
+const push = ref({ x: 0, y: 0 })
 let finger: number | null = null
 
 function moveStick(event: PointerEvent) {
   if (event.pointerId !== finger) return
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const radius = rect.width / 2 || 60
+  const radius = Math.min(rect.width, rect.height) / 2 || 60
   const x = (event.clientX - (rect.left + rect.width / 2)) / radius
   const y = (event.clientY - (rect.top + rect.height / 2)) / radius
   props.touch.moveStick(x, y)
-  const scale = 1 / Math.max(1, Math.hypot(x, y))
-  knob.value = { x: x * scale, y: y * scale }
+  push.value = { x, y }
 }
 
 function grabStick(event: PointerEvent) {
@@ -36,7 +37,7 @@ function grabStick(event: PointerEvent) {
 function dropStick(event: PointerEvent) {
   if (event.pointerId !== finger) return
   finger = null
-  knob.value = { x: 0, y: 0 }
+  push.value = { x: 0, y: 0 }
   props.touch.releaseStick()
 }
 
@@ -76,54 +77,15 @@ function holdFocus(event: PointerEvent) {
       @pointercancel="dropStick"
       @lostpointercapture="dropStick"
     >
-      <svg class="arrows" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
-        <path d="M8 50l11-9v18zM92 50 81 41v18zM50 8l9 11H41zM50 92l9-11H41z" />
+      <svg class="arrows" viewBox="0 0 208 140" aria-hidden="true">
+        <path :class="{ on: push.x < -LIT }" d="M4 70L52 26L68 35L50 70L68 105L52 114Z" />
+        <path :class="{ on: push.x > LIT }" d="M204 70L156 26L140 35L158 70L140 105L156 114Z" />
+        <path :class="{ on: push.y < -LIT }" d="M104 6L127 29L120 38L104 28L88 38L81 29Z" />
+        <path :class="{ on: push.y > LIT }" d="M104 134L127 111L120 102L104 112L88 102L81 111Z" />
       </svg>
-      <span class="knob" :style="{ transform: `translate(${knob.x * 40}px, ${knob.y * 40}px)` }"></span>
-    </div>
-    <div class="defence">
-      <button
-        class="oct"
-        data-test="guard"
-        aria-label="Tangkis"
-        @pointerdown.prevent="holdGuard"
-        @pointermove="touch.aimGuard(guardY - $event.clientY)"
-        @pointerup="touch.lift('guard')"
-        @pointercancel="touch.lift('guard')"
-        @lostpointercapture="touch.lift('guard')"
-        @keydown.enter="holdGuardKey"
-        @keydown.space="holdGuardKey"
-        @keyup.enter="touch.lift('guard')"
-        @keyup.space="touch.lift('guard')"
-        @blur="touch.lift('guard')"
-      >
-        <span class="face">
-          <!-- The guard can be slid up or down to pick the level; the marks are the only hint of that. -->
-          <svg class="slide" viewBox="0 0 12 66" aria-hidden="true" fill="currentColor">
-            <path d="M6 1l6 6H0zM6 65l6-6H0z" />
-          </svg>
-          <ActionIcon name="guard" /><span v-if="labels">Tangkis</span>
-        </span>
-      </button>
-      <button
-        class="oct"
-        data-test="focus"
-        aria-label="Balas"
-        @pointerdown.prevent="holdFocus"
-        @pointerup="touch.lift('focus')"
-        @pointercancel="touch.lift('focus')"
-        @lostpointercapture="touch.lift('focus')"
-        @keydown.enter.prevent="touch.press('focus')"
-        @keydown.space.prevent="touch.press('focus')"
-        @keyup.enter="touch.lift('focus')"
-        @keyup.space="touch.lift('focus')"
-        @blur="touch.lift('focus')"
-      >
-        <span class="face"><ActionIcon name="counter" /><span v-if="labels">Balas</span></span>
-      </button>
     </div>
     <!-- With a spin armed, the two kicks show the kick that will really come out. -->
-    <div class="kicks" :class="{ tired }">
+    <div class="kicks medals" :class="{ tired }">
       <button
         class="oct main head"
         data-test="head"
@@ -152,6 +114,45 @@ function holdFocus(event: PointerEvent) {
         @click="pressFromKeyboard($event, 'body')"
       >
         <span class="face"><ActionIcon :name="spinArmed ? 'spinBody' : 'body'" /><span v-if="labels">Badan</span></span>
+      </button>
+      <button
+        class="oct guard"
+        data-test="guard"
+        aria-label="Tangkis"
+        @pointerdown.prevent="holdGuard"
+        @pointermove="touch.aimGuard(guardY - $event.clientY)"
+        @pointerup="touch.lift('guard')"
+        @pointercancel="touch.lift('guard')"
+        @lostpointercapture="touch.lift('guard')"
+        @keydown.enter="holdGuardKey"
+        @keydown.space="holdGuardKey"
+        @keyup.enter="touch.lift('guard')"
+        @keyup.space="touch.lift('guard')"
+        @blur="touch.lift('guard')"
+      >
+        <span class="face">
+          <!-- The guard can be slid up or down to pick the level; the marks are the only hint of that. -->
+          <svg class="slide" viewBox="0 0 12 66" aria-hidden="true" fill="currentColor">
+            <path d="M6 1l6 6H0zM6 65l6-6H0z" />
+          </svg>
+          <ActionIcon name="guard" /><span v-if="labels">Tangkis</span>
+        </span>
+      </button>
+      <button
+        class="oct focus"
+        data-test="focus"
+        aria-label="Balas"
+        @pointerdown.prevent="holdFocus"
+        @pointerup="touch.lift('focus')"
+        @pointercancel="touch.lift('focus')"
+        @lostpointercapture="touch.lift('focus')"
+        @keydown.enter.prevent="touch.press('focus')"
+        @keydown.space.prevent="touch.press('focus')"
+        @keyup.enter="touch.lift('focus')"
+        @keyup.space="touch.lift('focus')"
+        @blur="touch.lift('focus')"
+      >
+        <span class="face"><ActionIcon name="counter" /><span v-if="labels">Balas</span></span>
       </button>
     </div>
   </div>

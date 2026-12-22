@@ -86,15 +86,15 @@ it('stops the clock during break', () => {
   expect(play(match, 60).match.ticksLeft).toBe(match.ticksLeft)
 })
 
-it('carries the score over three 30-second rounds, then stops', () => {
+it('carries the score over rounds of 30, 60 and 90 seconds, then stops', () => {
   const m = fighting(3)
   m.score = [4, 7]
   const interval = play(m, 1800).match
   expect(interval).toMatchObject({ phase: 'interval', round: 1, ticksLeft: 0, score: [4, 7] })
   const next = play(interval, 150, body).match
-  expect(next).toMatchObject({ phase: 'ready', round: 2, ticksLeft: 1800, score: [4, 7] })
+  expect(next).toMatchObject({ phase: 'ready', round: 2, ticksLeft: 3600, score: [4, 7] })
   expect(next.sim.fighters.every(f => !f.action && f.stamina === 100)).toBe(true)
-  const before = play(next, 90 + 1800 + 150 + 90 + 1799)
+  const before = play(next, 90 + 3600 + 150 + 90 + 5399)
   expect(before.match).toMatchObject({ round: 3, ticksLeft: 1, score: [4, 7] })
   expect(before.match.phase).toBe('fight')
   const { match, events } = play(before.match, 1)

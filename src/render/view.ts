@@ -1,18 +1,21 @@
 import * as THREE from 'three'
-import { MOVES } from '../sim/moves'
 import type { SimState } from '../sim/types'
 import { ARENAS, loadArena, type ArenaName } from './arenaScene'
 import { loadAthlete } from './athlete'
 import { CAMERA_FOV, frameShot, type Shot } from './camera'
-import { createImpact, lightHall } from './effects'
+import { createImpacts, lightHall } from './effects'
+import { createDrift } from './drift'
 import { createMat } from './mat'
 
-const FLASH_TICKS = 6
 /** Share of the remaining distance the camera covers each frame. */
 const CAMERA_EASE = 0.12
 
-export interface View {
+export interface FightView {
+  onStep?: ReturnType<typeof createImpacts>['onStep']
   draw(prev: SimState, curr: SimState, alpha: number, bow?: number): void
+}
+
+export interface View extends FightView {
   /** Cuts to another framing. The home shot shows Hong alone. */
   setShot(shot: Shot): void
   /** Swaps the backdrop. When called again before it has loaded, the last call wins. */
@@ -25,6 +28,7 @@ interface Stage {
   group: THREE.Group
   fog: THREE.Fog | THREE.FogExp2 | null
   rim: { color: string; intensity: number }
+  drift: ReturnType<typeof createDrift> | null
 }
 
 async function buildStage(arena: ArenaName): Promise<Stage> {
@@ -39,10 +43,14 @@ async function buildStage(arena: ArenaName): Promise<Stage> {
   if (ownFloor) lightHall(ownFloor)
   group.add(floor)
   if (backdrop && !ownFloor) group.add(backdrop)
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const drift = calm ? null : createDrift(arena)
+  if (drift) group.add(drift.mesh)
   return {
     group,
     fog: ownFloor ? new THREE.Fog('#86415b', 5.8, 23) : arena === 'senja' ? new THREE.FogExp2('#c07891', .026) : null,
     rim: arena === 'senja' ? { color: '#ff986c', intensity: 4.2 } : { color: '#ffdfb6', intensity: 3.35 },
+    drift,
   }
 }
 
@@ -69,6 +77,7 @@ export async function createView(
   const stages = new Map<ArenaName, Promise<Stage>>()
   const built: THREE.Group[] = []
   let shown: THREE.Group | null = null
+  let air: Stage['drift'] = null
   let wantedArena = arena
   async function setArena(name: ArenaName) {
     wantedArena = name
@@ -78,6 +87,7 @@ export async function createView(
     if (wantedArena !== name || stage.group === shown) return
     if (shown) scene.remove(shown)
     shown = stage.group
+    air = stage.drift
     scene.add(shown)
     const theme = ARENAS[name]
     scene.background = new THREE.Color(theme.sky)
@@ -99,12 +109,10 @@ export async function createView(
     counted(loadAthlete(0)), counted(loadAthlete(1)), counted(setArena(arena)),
   ])
   const fighters = [blue, red] as const
-  const impacts = [createImpact(), createImpact()] as const
-  scene.add(impacts[0].root, impacts[1].root, hemisphere, sun, rim, blue.root, red.root)
+  const impacts = createImpacts()
+  scene.add(impacts.root, hemisphere, sun, rim, blue.root, red.root)
 
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 60)
-  const flashUntil = [0, 0]
-  const resolved = [false, false]
   let lastTick = 0
   const wanted = new THREE.Vector3()
   const lookingAt = new THREE.Vector3()
@@ -128,19 +136,19 @@ export async function createView(
   resize()
 
   return {
+    onStep: impacts.onStep,
     resize,
     setArena,
     setShot(next) {
       if (shot === next) return
       shot = next
       settled = false
-      flashUntil.fill(0)
+      impacts.reset()
       blue.root.visible = shot !== 'home'
     },
     draw(prev, curr, alpha, bow) {
       if (curr.tick < lastTick) {
-        flashUntil.fill(0)
-        resolved.fill(false)
+        impacts.reset()
         settled = false
       }
       lastTick = curr.tick
@@ -156,17 +164,7 @@ export async function createView(
         const other = prev.fighters[side === 0 ? 1 : 0]
         const distance = Math.hypot(before.pos.x - other.pos.x, before.pos.z - other.pos.z)
         view.animate(before, now, curr.tick, alpha, distance, bow)
-        // An attack turning "resolved" means it just landed on the other fighter.
-        if (now.action?.resolved && !resolved[side]) {
-          const defender = side === 0 ? 1 : 0
-          flashUntil[defender] = curr.tick + FLASH_TICKS
-          impacts[side].trigger(curr.fighters[defender], MOVES[now.action.moveId].target, curr.tick)
-        }
-        resolved[side] = !!now.action?.resolved
-        impacts[side].update(curr.tick + alpha)
       }
-      fighters[0].setFlash(curr.tick < flashUntil[0]!)
-      fighters[1].setFlash(curr.tick < flashUntil[1]!)
 
       const [a, b] = fighters
       // Keep the camera on the same side during a short guard-break exchange.
@@ -183,6 +181,10 @@ export async function createView(
       camera.position.lerp(wanted, ease)
       lookingAt.lerp(wantedTarget, ease)
       camera.lookAt(lookingAt)
+      for (const side of [0, 1] as const) {
+        fighters[side].setFlash(impacts.update(side, curr.tick + alpha, camera))
+      }
+      air?.update(performance.now() / 1000)
       renderer.render(scene, camera)
     },
     dispose() {

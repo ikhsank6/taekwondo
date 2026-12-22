@@ -1,4 +1,4 @@
-import type { View } from '../render/view'
+import type { FightView } from '../render/view'
 import { MOVES } from '../sim/moves'
 import { createSim, stepSim } from '../sim/sim'
 import { NEUTRAL_INPUT, type InputFrame, type SimState } from '../sim/types'
@@ -64,7 +64,7 @@ const advance = (sim: SimState, script: Script, tick: number) => {
 }
 
 /** Plays a scripted exchange through the real simulation, so a demonstration can never differ from the game. */
-export function createDemo(view: Pick<View, 'draw'>) {
+export function createDemo(view: FightView) {
   const stepper = createStepper()
   let demo: Demo | null = null
   let tick = 0
@@ -87,7 +87,9 @@ export function createDemo(view: Pick<View, 'draw'>) {
           curr = stand(demo.apart)
         }
         prev = curr
-        curr = advance(curr, demo?.script ?? (() => ({})), tick++).state
+        const step = advance(curr, demo?.script ?? (() => ({})), tick++)
+        curr = step.state
+        view.onStep?.(prev, curr, step.events)
       }
       view.draw(prev, curr, alpha)
     },
@@ -103,7 +105,7 @@ const IMPACT_MS = 950
 export type IntroStage = 'play' | 'impact' | 'done'
 
 /** The opening: both bow, Hong steps in and kicks. The logo comes in on the impact. */
-export function createIntro(view: Pick<View, 'draw'>) {
+export function createIntro(view: FightView) {
   const stepper = createStepper()
   const script: Script = (t) => ({
     red: t < WALK_TICKS ? { moveX: 1 } : t === WALK_TICKS ? { attack: 'head' } : undefined,
@@ -130,6 +132,7 @@ export function createIntro(view: Pick<View, 'draw'>) {
         prev = curr
         const step = advance(curr, script, tick++)
         curr = step.state
+        view.onStep?.(prev, curr, step.events)
         if (step.events.some((e) => e.type === 'hit')) stage = 'impact'
       }
       if (bowed < BOW_TICKS) view.draw(prev, curr, 0, (bowed + alpha) / BOW_TICKS)

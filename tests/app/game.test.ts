@@ -85,3 +85,16 @@ it('says which side a call rewards', () => {
   // The side named by the call is the one whose score had just gone up.
   expect(scored.every((h) => h.call!.side !== null && h.score[h.call!.side] > 0)).toBe(true)
 })
+
+it('reports every tick once, from the opening call on', () => {
+  const onTick = vi.fn()
+  const input: InputSource = { poll: () => NEUTRAL_INPUT, release: vi.fn() }
+  const game = createGame({ input, view: { draw: vi.fn() }, seed: 3, onHud: vi.fn(), onTick })
+  expect(onTick.mock.calls).toEqual([[[{ type: 'phase', phase: 'ready' }], expect.anything()]])
+  for (let i = 0; i < 30; i++) game.frame(FRAME)
+  const ticks = onTick.mock.calls.length
+  expect(ticks).toBeGreaterThan(25)
+  game.pause()
+  game.frame(FRAME)
+  expect(onTick).toHaveBeenCalledTimes(ticks)
+})

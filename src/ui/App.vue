@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { cuesFor } from '../audio/cues'
+import { createPlayer } from '../audio/player'
+import { createSteps } from '../audio/steps'
+import type { Level } from '../ai/prototypeBot'
 import { createGame, type Game, type HudSnapshot } from '../app/game'
 import { createDemo, createIntro, type IntroStage, type Lesson } from '../app/scenes'
 import { createKeyboard } from '../input/keyboard'
@@ -17,6 +21,7 @@ import MoveGuide from './MoveGuide.vue'
 import PauseOverlay from './PauseOverlay.vue'
 import { togglePause } from './pauseKey'
 import { loadPrefs, savePrefs } from './prefs'
+import SoundButton from './SoundButton.vue'
 import TouchControls from './TouchControls.vue'
 import Wordmark from './Wordmark.vue'
 
@@ -34,7 +39,15 @@ const debugText = ref('')
 
 const prefs = loadPrefs()
 const arena = ref<ArenaName>(arenaName(location.search, prefs.arena))
+const level = ref(prefs.level)
 const labels = ref(!prefs.played)
+
+const player = createPlayer(!prefs.sound)
+const footfall = createSteps()
+const sound = ref(player.available ? prefs.sound : null)
+/** The bell has to ring out before the referee names the winner. */
+const VERDICT_MS = 1200
+const LAST_SECONDS = 5
 
 const touch = createTouchInput()
 const coarseQuery = window.matchMedia('(pointer: coarse)')
@@ -67,7 +80,16 @@ let startWhenTurned = false
 
 watch(shot, (next) => view?.setShot(next), { flush: 'sync' })
 watch(() => hud.value?.winner, (winner) => {
-  if (winner !== null && winner !== undefined) savePrefs({ played: true })
+  if (winner === null || winner === undefined) return
+  savePrefs({ played: true })
+  if (winner !== 'draw') player.playLater(winner === 1 ? 'hongseung' : 'cheongseung', VERDICT_MS)
+})
+watch(running, (on) => player.crowd(on))
+watch(() => hud.value?.secondsLeft ?? 0, (left) => {
+  if (running.value && left > 0 && left <= LAST_SECONDS) player.play('tick')
+})
+watch(introStage, (stage) => {
+  if (stage === 'impact') player.play('head')
 })
 
 function loop(time: number) {
@@ -88,27 +110,45 @@ function loop(time: number) {
 }
 
 function goHome() {
+  player.hush()
   guide.value = false
   demo!.show(null)
   screen.value = 'home'
   cuts.value++
 }
 
+function toggleSound() {
+  sound.value = !sound.value
+  savePrefs({ sound: sound.value })
+  player.mute(!sound.value)
+}
+
 function play() {
+  player.hush()
   labels.value = !loadPrefs().played
-  if (game) game.restart(Date.now())
+  if (game) game.restart(Date.now(), level.value)
   else {
     game = createGame({
       input: combineInputs([keyboard!, touch]),
       view: view!,
       seed: Date.now(),
+      level: level.value,
       onHud: (next) => (hud.value = next),
+      onTick(events, sim) {
+        for (const cue of cuesFor(events)) player.play(cue)
+        if (footfall(sim)) player.play('step')
+      },
     })
   }
   screen.value = 'match'
   cuts.value++
   startWhenTurned = portrait.value
   if (portrait.value) game.pause()
+}
+
+function chooseLevel(name: Level) {
+  level.value = name
+  savePrefs({ level: name })
 }
 
 function chooseArena(name: ArenaName) {
@@ -186,6 +226,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
   keyboard?.dispose()
+  player.dispose()
   view?.dispose()
 })
 </script>
@@ -206,10 +247,14 @@ onBeforeUnmount(() => {
     v-if="homeStage"
     :stage="homeStage"
     :arena="arena"
+    :level="level"
+    :sound="sound"
     :autofocus="!coarse"
     @play="play"
     @arena="chooseArena"
+    @level="chooseLevel"
     @help="openGuide"
+    @sound="toggleSound"
   />
 
   <template v-if="screen === 'match' && hud && !guide">
@@ -240,6 +285,7 @@ onBeforeUnmount(() => {
         <IconButton icon="home" label="Ke halaman utama" @click="goHome" />
         <IconButton icon="restart" label="Mulai ulang" @click="play" />
         <IconButton icon="help" label="Cara main" @click="openGuide" />
+        <SoundButton :on="sound" @toggle="toggleSound" />
       </template>
     </PauseOverlay>
     <PauseOverlay
@@ -255,6 +301,7 @@ onBeforeUnmount(() => {
       <template #others>
         <IconButton icon="home" label="Ke halaman utama" @click="goHome" />
         <IconButton icon="help" label="Cara main" @click="openGuide" />
+        <SoundButton :on="sound" @toggle="toggleSound" />
       </template>
     </PauseOverlay>
   </template>

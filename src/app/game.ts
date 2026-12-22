@@ -1,6 +1,6 @@
-import { createBot } from '../ai/prototypeBot'
+import { createBot, type Level } from '../ai/prototypeBot'
 import type { InputSource } from '../input/source'
-import type { View } from '../render/view'
+import type { FightView } from '../render/view'
 import {
   createMatch,
   matchWinner,
@@ -48,22 +48,25 @@ export interface Game {
   frame(elapsedMs: number): void
   pause(): void
   resume(): void
-  restart(seed: number): void
+  restart(seed: number, level?: Level): void
   inspect(): GameDebug
   readonly hud: HudSnapshot
 }
 
 export function createGame(options: {
   input: InputSource
-  view: Pick<View, 'draw'>
+  view: FightView
   seed: number
+  level?: Level
   onHud(hud: HudSnapshot): void
+  /** Runs after every tick, for whatever follows the fight without being drawn. */
+  onTick?(events: readonly MatchEvent[], sim: SimState): void
 }): Game {
-  const { input, view, onHud } = options
+  const { input, view, onHud, onTick } = options
   const stepper = createStepper()
   let match: MatchState
   let prev: SimState
-  let bot = createBot(options.seed)
+  let bot = createBot(options.seed, options.level)
   let alpha = 0
   let paused = false
   let call: HudSnapshot['call'] = null
@@ -107,7 +110,9 @@ export function createGame(options: {
     paused = false
     lastHit = '-'
     stepper.reset()
-    announce([{ type: 'phase', phase: 'ready' }])
+    const opening: MatchEvent[] = [{ type: 'phase', phase: 'ready' }]
+    announce(opening)
+    onTick?.(opening, match.sim)
   }
 
   function tick() {
@@ -117,6 +122,8 @@ export function createGame(options: {
     match = step.match
     if (match.sim.tick === prev.tick) prev = match.sim
     announce(step.events)
+    view.onStep?.(prev, match.sim, step.events)
+    onTick?.(step.events, match.sim)
     for (const e of step.events) {
       if (e.type === 'hit') lastHit = `${e.moveId} ${e.outcome}${e.guarded ? ' (ditangkis)' : ''}`
     }
@@ -151,9 +158,9 @@ export function createGame(options: {
       stepper.reset()
       publish()
     },
-    restart(seed) {
+    restart(seed, level = options.level) {
       input.release()
-      bot = createBot(seed)
+      bot = createBot(seed, level)
       reset()
       publish()
     },

@@ -3,9 +3,10 @@ import type { InputFrame, Side, SimEvent, SimState } from '../sim/types'
 
 export const READY_TICKS = 90
 const BREAK_TICKS = 60
-const FIGHT_TICKS = 30 * 60
+/** Each round runs longer than the last: 0:30, 1:00 and 1:30. */
+const FIGHT_TICKS = [30, 60, 90].map((seconds) => seconds * 60)
+export const ROUND_COUNT = FIGHT_TICKS.length
 const INTERVAL_TICKS = 150
-export const ROUND_COUNT = 3
 
 export type MatchPhase = 'ready' | 'fight' | 'break' | 'interval' | 'over'
 
@@ -30,13 +31,13 @@ function startingPositions(): SimState {
   return sim
 }
 
-export function createMatch(): MatchState {
+export function createMatch(round = 1): MatchState {
   return {
     sim: startingPositions(),
-    round: 1,
+    round,
     phase: 'ready',
     phaseTicks: READY_TICKS,
-    ticksLeft: FIGHT_TICKS,
+    ticksLeft: FIGHT_TICKS[round - 1]!,
     score: [0, 0],
     gamjeom: [0, 0],
   }
@@ -63,10 +64,10 @@ export function stepMatch(
     const phaseTicks = m.phaseTicks - 1
     if (phaseTicks > 0) return { match: { ...m, phaseTicks }, events: [] }
     if (m.phase === 'interval') {
-      const fresh = createMatch()
+      const fresh = createMatch(m.round + 1)
       fresh.sim.tick = m.sim.tick
       return {
-        match: { ...fresh, round: m.round + 1, score: m.score, gamjeom: m.gamjeom },
+        match: { ...fresh, score: m.score, gamjeom: m.gamjeom },
         events: [{ type: 'phase', phase: 'ready' }],
       }
     }

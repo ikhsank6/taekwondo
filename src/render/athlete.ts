@@ -5,6 +5,7 @@ import { MOVES } from '../sim/moves'
 import { TICKS_PER_SECOND } from '../sim/tuning'
 import type { FighterState, Side } from '../sim/types'
 import { createBoxFighter } from './boxFighter'
+import { createKickTrail } from './kickTrail'
 import { poseFor } from './pose'
 
 interface Athlete {
@@ -77,6 +78,8 @@ export function createAthlete({ scene, animations }: GLTF, side: Side): Athlete 
     root.add(shadow)
     return { bone, shadow }
   })
+  const trail = createKickTrail(side, actions, feet[1]!.bone)
+  root.add(trail.mesh)
   let previous: THREE.AnimationAction | undefined
   let jump = false
   let lastMove: string | undefined
@@ -126,6 +129,7 @@ export function createAthlete({ scene, animations }: GLTF, side: Side): Athlete 
       } else {
         clip.time = ((time + side * 13) / TICKS_PER_SECOND) % duration
       }
+      trail.update(clip, move, clip.time * TICKS_PER_SECOND)
       clip.paused = true
       mixer.update(Math.max(0, time - lastTime) / TICKS_PER_SECOND)
       lastTime = time

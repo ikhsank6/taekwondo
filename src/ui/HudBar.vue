@@ -10,20 +10,22 @@ defineProps<{ hud: HudSnapshot }>()
 defineEmits<{ pause: [] }>()
 
 const SIDES = [
-  { index: 1, name: 'Merah', css: 'red', who: 'Kamu', head: 'hong' },
-  { index: 0, name: 'Biru', css: 'blue', who: 'Komputer', head: 'chung' },
+  { index: 1, name: 'Merah', css: 'red', who: 'Kamu', athlete: 'Hong' },
+  { index: 0, name: 'Biru', css: 'blue', who: 'Komputer', athlete: 'Chung' },
 ] as const
 
+const portrait = (athlete: string) => `${import.meta.env.BASE_URL}portraits/${athlete.toLowerCase()}.webp`
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 </script>
 
 <template>
+  <div class="frame"></div>
   <IconButton class="pause" icon="pause" label="Jeda" @click="$emit('pause')" />
   <!-- Between rounds the same score stands in the middle of the screen. -->
   <header v-if="hud.phase !== 'interval'" class="hud">
     <template v-for="side in SIDES" :key="side.index">
       <section class="corner" :class="side.css" :aria-label="side.who">
-        <ActionIcon class="head" :name="side.head" />
+        <span class="portrait"><img :src="portrait(side.athlete)" alt="" width="256" height="256" /></span>
         <div
           class="stamina"
           :class="{ low: hud.stamina[side.index] < LOW_STAMINA, spent: hud.exhausted[side.index] }"
@@ -39,9 +41,12 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
           <!-- Attacks come back at this mark, so it only appears while they are locked. -->
           <span v-if="hud.exhausted[side.index]" class="goal" :style="{ '--at': `${LOW_STAMINA}%` }"></span>
         </div>
-        <span v-if="hud.gamjeom[side.index]" class="fouls" role="img" :aria-label="`Pelanggaran ${hud.gamjeom[side.index]}`">
-          <ActionIcon name="out" />{{ hud.gamjeom[side.index] }}
-        </span>
+        <p class="who">
+          {{ side.athlete }}
+          <span v-if="hud.gamjeom[side.index]" class="fouls" role="img" :aria-label="`Pelanggaran ${hud.gamjeom[side.index]}`">
+            <ActionIcon name="out" />{{ hud.gamjeom[side.index] }}
+          </span>
+        </p>
       </section>
       <div v-if="side.index === 1" class="board cut">
         <output class="score red" aria-label="Skor Merah"><span :key="hud.score[1]">{{ hud.score[1] }}</span></output>

@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest'
-import { createBot } from '../../src/ai/prototypeBot'
+import { createBot, type Level } from '../../src/ai/prototypeBot'
 import { createRng } from '../../src/ai/rng'
 import { createMatch, matchWinner, stepMatch, type MatchEvent, type MatchState } from '../../src/rules/prototypeMatch'
 import { NEUTRAL_INPUT, type InputFrame } from '../../src/sim/types'
 
 type Player = (match: MatchState, tick: number) => InputFrame
 const idle: Player = () => NEUTRAL_INPUT
-const bot = (seed: number, side: 0 | 1): Player => {
-  const b = createBot(seed)
+const bot = (seed: number, side: 0 | 1, level?: Level): Player => {
+  const b = createBot(seed, level)
   return (match) => b.next(match, side)
 }
 
@@ -105,7 +105,60 @@ it('does not spam jammed kicks against itself', () => {
       if (e.type === 'hit') e.outcome === 'score' ? scored++ : touched++
     }
   }
-  // Compare attempts per fighter per minute across three half-minute rounds.
-  expect(attacks / (40 * 1.5)).toBeLessThan(50)
+  // Compare attempts per fighter per minute. The three rounds last three minutes together.
+  expect(attacks / (40 * 3)).toBeLessThan(50)
   expect(scored).toBeGreaterThan(touched)
+})
+
+it('gets its breath back before it attacks again', () => {
+  const kicksFrom = (stamina: number) => {
+    let kicks = 0
+    for (const seed of seeds(10)) {
+      let match = createMatch()
+      while (match.phase !== 'fight') match = stepMatch(match, [NEUTRAL_INPUT, NEUTRAL_INPUT]).match
+      match.sim.fighters[1].stamina = stamina
+      const b = createBot(seed)
+      for (let tick = 0; tick < 120; tick++) {
+        const red = b.next(match, 1)
+        if (red.attack !== 'none') kicks++
+        match = stepMatch(match, [NEUTRAL_INPUT, red]).match
+      }
+    }
+    return kicks
+  }
+  expect(kicksFrom(30)).toBe(0)
+  expect(kicksFrom(100)).toBeGreaterThan(5)
+})
+
+it.each([['medium', 'easy'], ['hard', 'medium']] as const)('makes %s clearly stronger than %s', (strong, weak) => {
+  let wins = 0
+  for (const seed of seeds(40)) {
+    // Swap corners half-way, so neither level gains from its side.
+    const side = seed % 2 === 0 ? 0 : 1
+    const a = bot(seed, side, strong)
+    const b = bot(seed + 1000, side === 0 ? 1 : 0, weak)
+    if (matchWinner(playMatch(side === 0 ? a : b, side === 0 ? b : a).match) === side) wins++
+  }
+  expect(wins).toBeGreaterThanOrEqual(30)
+})
+
+/** A beginner who walks in and presses kick every half second, whatever the distance. */
+const masher = (seed: number): Player => {
+  const random = createRng(seed)
+  return (match, tick) => {
+    const [me, other] = match.sim.fighters
+    const dx = other.pos.x - me.pos.x
+    const dz = other.pos.z - me.pos.z
+    const distance = Math.sqrt(dx * dx + dz * dz)
+    const walk = distance > 0.9 ? { moveX: dx / distance, moveZ: dz / distance } : {}
+    if (tick % 30) return { ...NEUTRAL_INPUT, ...walk }
+    return { ...NEUTRAL_INPUT, ...walk, attack: random() < 0.5 ? 'body' : 'head', spin: random() < 0.3 }
+  }
+}
+
+it('lets a beginner win on easy and not on hard', () => {
+  const winsAgainst = (level: Level) =>
+    seeds(30).filter((seed) => matchWinner(playMatch(masher(seed), bot(seed + 1000, 1, level)).match) === 0).length
+  expect(winsAgainst('easy')).toBeGreaterThanOrEqual(27)
+  expect(winsAgainst('hard')).toBeLessThanOrEqual(8)
 })

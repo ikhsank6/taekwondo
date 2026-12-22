@@ -19,7 +19,7 @@ const HANDS = [
 </script>
 
 <template>
-  <ul v-for="hand in HANDS" :key="hand.css" class="keys" :class="[hand.css, { tired }]">
+  <ul v-for="hand in HANDS" :key="hand.css" class="keys medals" :class="[hand.css, { tired }]">
     <li v-for="k in hand.keys" :key="k.key" :class="{ main: 'kick' in k }">
       <span class="face"><ActionIcon :name="k.icon" /></span>
       <kbd>{{ k.key }}</kbd>
