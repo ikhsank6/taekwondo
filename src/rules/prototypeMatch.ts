@@ -1,16 +1,19 @@
 import { createSim, stepSim } from '../sim/sim'
 import type { InputFrame, Side, SimEvent, SimState } from '../sim/types'
 
-const READY_TICKS = 90
+export const READY_TICKS = 90
 const BREAK_TICKS = 60
-const FIGHT_TICKS = 3600
+const FIGHT_TICKS = 30 * 60
+const INTERVAL_TICKS = 150
+export const ROUND_COUNT = 3
 
-export type MatchPhase = 'ready' | 'fight' | 'break' | 'over'
+export type MatchPhase = 'ready' | 'fight' | 'break' | 'interval' | 'over'
 
 export interface MatchState {
   sim: SimState
   phase: MatchPhase
-  /** Ticks left in the current ready or break phase. */
+  round: number
+  /** Ticks left in the current ready, break or interval phase. */
   phaseTicks: number
   /** Fight time left. Stands still outside the fight phase. */
   ticksLeft: number
@@ -20,9 +23,17 @@ export interface MatchState {
 
 export type MatchEvent = SimEvent | { type: 'phase'; phase: MatchPhase }
 
+// Hong is the local player and starts on the left. Side IDs stay fixed if they cross.
+function startingPositions(): SimState {
+  const sim = createSim()
+  sim.fighters.reverse()
+  return sim
+}
+
 export function createMatch(): MatchState {
   return {
-    sim: createSim(),
+    sim: startingPositions(),
+    round: 1,
     phase: 'ready',
     phaseTicks: READY_TICKS,
     ticksLeft: FIGHT_TICKS,
@@ -33,10 +44,12 @@ export function createMatch(): MatchState {
 
 /** Fighters go back to their marks after a break, keeping the stamina they had. */
 function returnToMarks(sim: SimState): SimState {
-  const fresh = createSim()
+  const fresh = startingPositions()
   fresh.tick = sim.tick
-  fresh.fighters[0].stamina = sim.fighters[0].stamina
-  fresh.fighters[1].stamina = sim.fighters[1].stamina
+  for (const side of [0, 1] as const) {
+    fresh.fighters[side].stamina = sim.fighters[side].stamina
+    fresh.fighters[side].exhausted = sim.fighters[side].exhausted
+  }
   return fresh
 }
 
@@ -49,6 +62,14 @@ export function stepMatch(
   if (m.phase !== 'fight') {
     const phaseTicks = m.phaseTicks - 1
     if (phaseTicks > 0) return { match: { ...m, phaseTicks }, events: [] }
+    if (m.phase === 'interval') {
+      const fresh = createMatch()
+      fresh.sim.tick = m.sim.tick
+      return {
+        match: { ...fresh, round: m.round + 1, score: m.score, gamjeom: m.gamjeom },
+        events: [{ type: 'phase', phase: 'ready' }],
+      }
+    }
     const sim = m.phase === 'break' ? returnToMarks(m.sim) : m.sim
     return { match: { ...m, sim, phase: 'fight', phaseTicks: 0 }, events: [{ type: 'phase', phase: 'fight' }] }
   }
@@ -69,11 +90,14 @@ export function stepMatch(
   }
 
   const ticksLeft = m.ticksLeft - 1
-  if (ticksLeft === 0) phase = 'over'
+  if (ticksLeft === 0) phase = m.round === ROUND_COUNT ? 'over' : 'interval'
   if (phase !== 'fight') events.push({ type: 'phase', phase })
 
   return {
-    match: { sim: step.state, phase, phaseTicks: phase === 'break' ? BREAK_TICKS : 0, ticksLeft, score, gamjeom },
+    match: {
+      sim: step.state, phase, round: m.round, ticksLeft, score, gamjeom,
+      phaseTicks: phase === 'interval' ? INTERVAL_TICKS : phase === 'break' ? BREAK_TICKS : 0,
+    },
     events,
   }
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { describeEvent, winnerText } from '../../src/ui/messages'
+import { describeEvent, splitPoints, winnerText } from '../../src/ui/messages'
 
 const hit = (moveId: 'dollyeo_body' | 'dollyeo_head' | 'dwi', target: 'trunk' | 'head', points: number) =>
   describeEvent({ type: 'hit', attacker: 0, moveId, target, points, outcome: 'score', guarded: false })
@@ -28,4 +28,12 @@ it('stays quiet for touches, attacks and other phases', () => {
 
 it('names the winner', () => {
   expect([winnerText(0), winnerText(1), winnerText('draw')]).toEqual(['Biru menang', 'Merah menang', 'Seri'])
+})
+
+it('separates the points from the technique so they can be set larger', () => {
+  expect(splitPoints('+3 Dollyeo chagi, kepala')).toEqual({ points: '+3', text: 'Dollyeo chagi, kepala' })
+  expect(splitPoints('Kal-yeo. Biru keluar garis, +1 merah')).toEqual({
+    points: null,
+    text: 'Kal-yeo. Biru keluar garis, +1 merah',
+  })
 })

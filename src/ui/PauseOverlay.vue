@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue'
 
-defineProps<{ title: string; detail?: string; action?: string }>()
+defineProps<{ title: string; detail?: string; action?: string; tone?: 'red' | 'blue' }>()
 defineEmits<{ act: [] }>()
 
 const button = useTemplateRef<HTMLButtonElement>('button')
@@ -11,8 +11,16 @@ onMounted(() => button.value?.focus())
 
 <template>
   <div class="overlay" role="dialog" aria-modal="true" :aria-label="title">
-    <h1>{{ title }}</h1>
-    <p v-if="detail" class="detail">{{ detail }}</p>
-    <button v-if="action" ref="button" class="octagon" @click="$emit('act')">{{ action }}</button>
+    <div class="band" :class="tone">
+      <div class="lead">
+        <h1>{{ title }}</h1>
+        <p v-if="detail" class="detail">{{ detail }}</p>
+        <slot />
+      </div>
+      <div v-if="action" class="actions">
+        <button ref="button" class="menu-action primary" @click="$emit('act')"><span>{{ action }}</span></button>
+        <slot name="options" />
+      </div>
+    </div>
   </div>
 </template>

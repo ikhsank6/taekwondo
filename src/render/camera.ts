@@ -1,9 +1,9 @@
 import type { Vec2 } from '../sim/types'
 
-export const CAMERA_FOV = 40
+export const CAMERA_FOV = 43
 
 const TAN_HALF_FOV = Math.tan((CAMERA_FOV * Math.PI) / 360)
-const MIN_DISTANCE = 4.6
+const MIN_DISTANCE = 3.94
 /** Share of the half screen the fighters may use, leaving a margin for their width. */
 const FILL = 0.75
 
@@ -32,7 +32,7 @@ export function frameCamera(
   const halfDepth = Math.abs(dz * cos - dx * sin) / 2
   const distance = Math.max(MIN_DISTANCE, halfWidth / (TAN_HALF_FOV * aspect * FILL)) + halfDepth
   return {
-    position: [x - sin * distance, 1 + distance * 0.28, z + cos * distance],
-    target: [x, 1.15, z],
+    position: [x - sin * distance, 1.06 + distance * 0.15, z + cos * distance],
+    target: [x, 1.22, z],
   }
 }

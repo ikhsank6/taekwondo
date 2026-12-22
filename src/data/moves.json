@@ -43,5 +43,20 @@
     "maxRange": 1.7,
     "minFacingDot": 0.966,
     "power": 1.4
+  },
+  "dwi_huryeo": {
+    "name": "Dwi huryeo chagi",
+    "target": "head",
+    "points": 5,
+    "startup": 22,
+    "active": 4,
+    "recovery": 28,
+    "stamina": 18,
+    "lunge": 0.29,
+    "minRange": 0.68,
+    "bestRange": 1.02,
+    "maxRange": 1.45,
+    "minFacingDot": 0.94,
+    "power": 1.18
   }
 }

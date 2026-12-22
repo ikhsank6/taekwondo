@@ -78,12 +78,12 @@ it('sometimes blocks round kicks', () => {
   expect([...guarded].sort()).toEqual([false, true])
 })
 
-it('uses all three kicks', () => {
+it('uses all four kick techniques', () => {
   const used = new Set<string>()
   for (const seed of seeds(5)) {
     for (const e of playMatch(idle, bot(seed, 1)).events) if (e.type === 'attack') used.add(e.moveId)
   }
-  expect([...used].sort()).toEqual(['dollyeo_body', 'dollyeo_head', 'dwi'])
+  expect([...used].sort()).toEqual(['dollyeo_body', 'dollyeo_head', 'dwi', 'dwi_huryeo'])
 })
 
 it('does not let one side dominate', () => {
@@ -105,6 +105,7 @@ it('does not spam jammed kicks against itself', () => {
       if (e.type === 'hit') e.outcome === 'score' ? scored++ : touched++
     }
   }
-  expect(attacks / 40).toBeLessThan(50)
+  // Compare attempts per fighter per minute across three half-minute rounds.
+  expect(attacks / (40 * 1.5)).toBeLessThan(50)
   expect(scored).toBeGreaterThan(touched)
 })

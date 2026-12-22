@@ -1,6 +1,6 @@
 # Kyorugi
 
-Game duel taekwondo kyorugi di browser, untuk ponsel dan desktop. Saat ini masih purwarupa tahap 0: satu ronde satu menit melawan lawan komputer, dengan atlet berbentuk balok.
+Game duel taekwondo kyorugi di browser, untuk ponsel dan desktop. Kamu bermain sebagai Hong (merah), mulai dari kiri melawan Chung (biru). Skor dijumlahkan selama tiga ronde, masing-masing 30 detik. Atlet kembali ke posisi awal dengan stamina penuh pada awal ronde.
 
 Game ini murni hiburan. Tidak berafiliasi dengan, dan tidak didukung oleh, World Taekwondo, Kukkiwon, atau PBTI.
 
@@ -8,12 +8,20 @@ Game ini murni hiburan. Tidak berafiliasi dengan, dan tidak didukung oleh, World
 
 | Aksi | Keyboard | Ponsel (posisi mendatar) |
 |---|---|---|
-| Gerak | `W` `A` `S` `D` | Stik kiri |
+| Gerak | `W` `A` `S` `D` atau panah | Stik kiri |
 | Tendang badan | `K` | Badan |
-| Tendang kepala | `L` | Kepala |
-| Tendangan putar | `Spasi` + `K` | Putar, lalu Badan |
-| Tangkis | `Shift` (tambah `W` untuk tinggi) | Tahan Tangkis |
+| Tendang kepala | `I` atau `L` | Kepala |
+| Putar ke badan (4 poin) | `Spasi` + `K` | Putar, lalu Badan |
+| Putar ke kepala (5 poin) | Mundur + `I` atau `Spasi` + `I` | Putar, lalu Kepala |
+| Tangkis | Tahan `U` atau `Shift` | Tahan Tangkis |
+| Tangkisan aktif | Tahan `U` + atas untuk kepala atau bawah untuk badan | Geser Tangkis ke atas atau bawah |
+| Balas otomatis | Tahan `J` sesaat sebelum kontak | Tahan Balas sesaat sebelum kontak |
+| Bongkar tangkisan | Mundur + `K` | Arahkan stik menjauhi lawan lalu tekan Badan |
 | Jeda | `Esc` | Tombol di kiri atas, atau otomatis saat pindah aplikasi |
+
+Tangkisan aktif yang sesuai sasaran membuat lawan terhenti dan memulihkan stamina. Jika lawan bertahan, gunakan kombinasi mundur dan tendangan badan untuk bertukar posisi. Arah mundur mengikuti letak lawan. Saat stamina habis, kamu masih bisa bergerak sambil menunggu stamina pulih ke 25%.
+
+Buka Jeda lalu Cara main untuk melihat panduan di dalam game.
 
 ## Menjalankan
 

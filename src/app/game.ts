@@ -4,6 +4,7 @@ import type { View } from '../render/view'
 import {
   createMatch,
   matchWinner,
+  READY_TICKS,
   stepMatch,
   type MatchEvent,
   type MatchPhase,
@@ -18,12 +19,15 @@ const MESSAGE_TICKS = 90
 
 function rewardedSide(e: MatchEvent): Side | null {
   if (e.type === 'hit') return e.outcome === 'score' ? e.attacker : null
+  if (e.type === 'defence') return e.fighter
   if (e.type === 'boundary') return e.fighter === 0 ? 1 : 0
   return null
 }
 
 export interface HudSnapshot {
   phase: MatchPhase
+  round: number
+  exhausted: [boolean, boolean]
   paused: boolean
   secondsLeft: number
   score: [number, number]
@@ -73,6 +77,8 @@ export function createGame(options: {
   function publish() {
     const next: HudSnapshot = {
       phase: match.phase,
+      round: match.round,
+      exhausted: [match.sim.fighters[0].exhausted, match.sim.fighters[1].exhausted],
       paused,
       secondsLeft: Math.ceil(match.ticksLeft / 60),
       score: [...match.score],
@@ -107,9 +113,10 @@ export function createGame(options: {
 
   function tick() {
     if (messageTicks > 0 && --messageTicks === 0) message = null
-    const step = stepMatch(match, [input.poll(), bot.next(match, 1)])
+    const step = stepMatch(match, [bot.next(match, 0), input.poll()])
     prev = match.sim
     match = step.match
+    if (match.sim.tick === prev.tick) prev = match.sim
     const lines = step.events.map(describeEvent).filter((line) => line !== null)
     if (lines.length) say(lines.join(' / '), step.events.map(rewardedSide).find((side) => side !== null) ?? null)
     for (const e of step.events) {
@@ -131,7 +138,9 @@ export function createGame(options: {
         for (let i = 0; i < step.ticks && match.phase !== 'over'; i++) tick()
         publish()
       }
-      view.draw(prev, match.sim, alpha)
+      const bow = match.phase === 'ready' ? (READY_TICKS - match.phaseTicks + alpha) / READY_TICKS : undefined
+      if (match.phase === 'ready' || match.phase === 'fight') view.draw(prev, match.sim, alpha, bow)
+      else view.draw(match.sim, match.sim, 0)
     },
     pause() {
       paused = true
@@ -139,13 +148,14 @@ export function createGame(options: {
       publish()
     },
     resume() {
+      input.release()
       paused = false
       stepper.reset()
       publish()
     },
     restart(seed) {
-      bot = createBot(seed)
       input.release()
+      bot = createBot(seed)
       reset()
       publish()
     },

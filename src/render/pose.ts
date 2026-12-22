@@ -18,6 +18,7 @@ const CHAMBER_KNEE = 100 * DEG
 const CONTACT: Record<MoveId, { yaw: number; lean: number; pitch: number }> = {
   dollyeo_body: { yaw: 45 * DEG, lean: -20 * DEG, pitch: 92 * DEG },
   dollyeo_head: { yaw: 50 * DEG, lean: -32 * DEG, pitch: 128 * DEG },
+  dwi_huryeo: { yaw: 166 * DEG, lean: -44 * DEG, pitch: 133 * DEG },
   dwi: { yaw: 180 * DEG, lean: 38 * DEG, pitch: 90 * DEG },
 }
 

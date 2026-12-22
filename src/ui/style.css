@@ -1,19 +1,28 @@
+/* Direction and reasons: DESIGN.md. */
 :root {
-  /* Navy and orange are the mat colours of PRD 4.3. The plates are a shade darker than the
-     doboks in the scene so that white text on them stays readable. */
+  /* The side colours are a shade darker than the doboks in the scene so that white text on them
+     stays readable. Orange is kept for what is urgent or the main action. */
   --ink: #0b1020;
-  --navy: #14213d;
   --orange: #f28c28;
   --blue: #1457d9;
   --red: #c31f1f;
+  /* One lean for every plate: the line of a kicking leg. --lean-run is its tangent. */
+  --lean: 12deg;
+  --lean-run: 0.2126;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  --hud: 16px;
   color: #fff;
   background: var(--ink);
   font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-weight: 600;
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  :root {
+    --hud: 22px;
+  }
 }
 * {
   box-sizing: border-box;
@@ -30,6 +39,12 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+.red {
+  --side: var(--red);
+}
+.blue {
+  --side: var(--blue);
+}
 .stage {
   position: fixed;
   inset: 0;
@@ -37,301 +52,295 @@ body {
   height: 100dvh;
   display: block;
 }
+.stage.muted {
+  filter: grayscale(0.6) brightness(0.6);
+}
 
-/* Stamina runs along the top and empties away from the clock, so both corners read against one centre. */
+/* Thin stamina bars run edge to edge and empty away from the clock; the scores flank the clock so
+   one glance reads both. Plates are skewed and the text inside them is skewed back. */
 .hud {
   position: fixed;
-  top: calc(var(--safe-top) + 8px);
-  left: calc(var(--safe-left) + 72px);
-  right: calc(var(--safe-right) + 72px);
-  max-width: 800px;
-  margin-inline: auto;
-  display: grid;
-  grid-template: 24px 44px / minmax(0, 1fr) 64px 92px 64px minmax(0, 1fr);
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 16px) 1.6em calc(var(--safe-left) + 16px);
+  /* The names have no plate of their own, so the scenery behind them is darkened. */
+  background: linear-gradient(#0b1020e6, #0b1020b3 55%, transparent);
+  font-size: var(--hud);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .corner {
-  display: contents;
+  --back: var(--lean);
+  flex: 1 1 0;
+  min-width: 0;
+  transform: skewX(calc(-1 * var(--lean)));
+  transform-origin: top;
 }
 .corner.blue {
-  --side: var(--blue);
-}
-.corner.red {
-  --side: var(--red);
+  --back: calc(-1 * var(--lean));
+  transform: skewX(var(--lean));
 }
 .stamina {
-  grid-area: 1 / 1 / 2 / 3;
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 3px;
-  background: var(--ink);
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+  height: 0.8em;
+  background: #ffffff40;
+}
+.spent,
+.fill {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+}
+.spent {
+  background: #fff;
 }
 .fill {
-  height: 100%;
   background: var(--side);
 }
 .stamina.low .fill {
   background: var(--orange);
 }
-.label {
-  position: absolute;
-  left: 14px;
-  font-size: 1rem;
+.under {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.6em;
+  margin-top: 0.2em;
+}
+.score {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.9em;
+  height: 2.6em;
+  background: var(--side);
+}
+.score span {
+  font-size: 2.5em;
+  font-style: italic;
+  font-weight: 700;
   line-height: 1;
 }
 .who {
-  grid-area: 2 / 1;
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
-  align-content: center;
-  align-items: baseline;
-  gap: 0 12px;
-  height: 32px;
-  padding: 0 14px;
-  background: #0b1020d9;
+  align-content: flex-start;
+  align-items: center;
+  gap: 0.15em 0.6em;
+  padding: 0.15em 0.6em 0;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* Room for the pause button, which sits at the outer end of this row. */
+.corner.red .who {
+  padding-left: 62px;
 }
 .name {
-  font-size: 1.35rem;
+  font-size: 1.2em;
+  font-style: italic;
   font-weight: 700;
-  line-height: 1;
 }
-.gamjeom {
-  font-size: 1rem;
-  line-height: 1;
+.note {
+  padding: 0 0.5em;
+  background: var(--ink);
 }
-.score {
-  grid-area: 2 / 2;
-  display: grid;
-  place-items: center;
-  background: var(--side);
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
+.note.tired {
+  background: var(--orange);
+  color: var(--ink);
 }
-/* The red corner mirrors the blue one. */
-.corner.red .stamina {
-  grid-area: 1 / 4 / 2 / 6;
-  justify-content: flex-start;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+.name,
+.score span,
+.note i {
+  display: inline-block;
+  transform: skewX(var(--back));
 }
-.corner.red .label {
-  left: auto;
-  right: 14px;
+/* The computer starts on the right, so its corner is the mirror image. */
+.corner.blue :is(.spent, .fill) {
+  right: auto;
+  left: 0;
 }
-.corner.red .who {
-  grid-area: 2 / 5;
+.corner.blue .under {
+  flex-direction: row;
+}
+.corner.blue .who {
   flex-direction: row-reverse;
 }
-.corner.red .score {
-  grid-area: 2 / 4;
-}
 .clock {
-  grid-area: 1 / 3 / 3 / 4;
+  --height: 3.6em;
+  --run: calc(var(--height) * var(--lean-run));
+  flex: none;
   display: grid;
-  place-items: center;
-  background: #000;
-  font-size: 2.5rem;
+  align-content: center;
+  justify-items: center;
+  width: 6.8em;
+  height: var(--height);
+  margin-inline: calc(0.2em - var(--run));
+  background: #fff;
+  color: var(--ink);
+  line-height: 1;
+  clip-path: polygon(var(--run) 0, calc(100% - var(--run)) 0, 100% 100%, 0 100%);
+}
+.clock b {
+  font-size: 2.2em;
   font-weight: 700;
 }
-@media (max-width: 760px) {
-  .hud {
-    grid-template-columns: minmax(0, 1fr) 56px 84px 56px minmax(0, 1fr);
-  }
-  .who {
-    gap: 0 8px;
-    padding: 0 10px;
-  }
-  .label {
-    left: 10px;
-  }
-  .corner.red .label {
-    right: 10px;
-  }
-}
-/* Below this the name and gam-jeom no longer fit on one line beside the scores. */
-@media (max-width: 600px) {
-  .hud {
-    left: calc(var(--safe-left) + 64px);
-    right: calc(var(--safe-right) + 8px);
-    grid-template-columns: minmax(0, 1fr) 44px 72px 44px minmax(0, 1fr);
-  }
-  .who {
-    height: 44px;
-    padding: 0 8px;
-  }
-  .score,
-  .clock {
-    font-size: 1.9rem;
-  }
+.clock.urgent {
+  background: var(--orange);
 }
 
-/* The call leans towards the corner it rewards, so the side does not depend on colour alone. */
+/* The call sits above the heads of the fighters and leans towards the corner it rewards, so the
+   side does not depend on colour alone. The strokes trail off on that side. */
 .message {
   position: fixed;
-  top: calc(var(--safe-top) + 86px);
+  top: calc(var(--safe-top) + 8px + 4 * var(--hud));
   left: 0;
   right: 0;
   display: flex;
   justify-content: center;
   margin: 0;
-  padding: 0 12px;
-  font-size: 1.5rem;
+  padding: 0 24px;
+  font-size: calc(1.4 * var(--hud));
+  font-style: italic;
   font-weight: 700;
+  line-height: 1.1;
   text-align: center;
   pointer-events: none;
 }
-.message span {
-  padding: 2px 18px;
-  background: var(--ink);
+.call {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.8em;
+  background: var(--side, var(--ink));
+  transform: skewX(calc(-1 * var(--lean)));
 }
-.message.blue {
-  transform: translateX(-12%);
+.call > * {
+  transform: skewX(var(--lean));
 }
-.message.blue span {
-  background: var(--blue);
+.points {
+  font-size: 1.7em;
+  line-height: 0.95;
 }
 .message.red {
-  transform: translateX(12%);
+  --from: -1;
+  translate: -9%;
 }
-.message.red span {
-  background: var(--red);
+.message.blue {
+  --from: 1;
+  translate: 9%;
+}
+.message:is(.red, .blue) .call::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% + 0.25em);
+  width: 1.75em;
+  background: linear-gradient(
+    to left,
+    var(--side) 0 0.7em, transparent 0 0.95em, var(--side) 0 1.35em, transparent 0 1.6em, var(--side) 0
+  );
+}
+.message.blue .call::before {
+  right: auto;
+  left: calc(100% + 0.25em);
+  scale: -1 1;
 }
 
-.hint,
-.debug {
+.hint {
   position: fixed;
-  left: 0;
-  right: 0;
+  bottom: 16px;
+  display: flex;
+  gap: 16px;
   margin: 0;
-  padding: 0 12px;
+  padding: 6px 14px;
+  background: #0b1020a6;
+  list-style: none;
+  font-size: 1.1rem;
+  transform: skewX(calc(-1 * var(--lean)));
   pointer-events: none;
 }
-.hint {
-  bottom: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 18px;
-  list-style: none;
-  font-size: 1.05rem;
-}
 .hint li {
-  padding: 3px 10px;
-  background: var(--ink);
+  transform: skewX(var(--lean));
+}
+.hint.left {
+  left: 24px;
+}
+.hint.right {
+  right: 24px;
 }
 kbd {
   display: inline-block;
   min-width: 1.5em;
-  margin-right: 2px;
-  padding: 0 4px;
-  border: 1px solid #ffffff99;
-  border-radius: 3px;
+  margin-right: 3px;
+  padding: 0 5px;
+  background: #fff;
+  color: var(--ink);
   font: inherit;
+  font-weight: 700;
   text-align: center;
 }
 .debug {
-  bottom: 52px;
+  position: fixed;
+  bottom: 64px;
+  left: 0;
+  right: 0;
+  margin: 0;
   text-align: center;
   font: 0.8rem ui-monospace, monospace;
+  pointer-events: none;
 }
 
-/* The octagon repeats the shape of the competition area (PRD 4.1). clip-path also cuts off
-   borders and outlines, so the rim is a ring cut out of a pseudo-element. The face stays
-   see-through to keep the fight visible, yet dark enough for white text over any scenery. */
-.octagon {
-  --cut: 29%;
-  --rim-width: 3px;
-  --rim: #fff;
-  --face: #0b1020b3;
-  --far: calc(100% - var(--cut));
-  --near-in: calc(var(--cut) + 0.414 * var(--rim-width));
-  --far-in: calc(100% - var(--cut) - 0.414 * var(--rim-width));
-  --edge-in: calc(100% - var(--rim-width));
-  border: 0;
-  background: var(--face);
-  clip-path: polygon(
-    var(--cut) 0, var(--far) 0, 100% var(--cut), 100% var(--far),
-    var(--far) 100%, var(--cut) 100%, 0 var(--far), 0 var(--cut)
-  );
+/* Controls are see-through so the fight shows behind them. Half ink is the lightest face on which
+   large white text still reads over the bright patches of the mat. */
+.key,
+.stick {
+  border: 2px solid #ffffffb3;
+  border-radius: 50%;
+  background: #0b102080;
 }
-.octagon::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--rim);
-  pointer-events: none;
-  clip-path: polygon(
-    evenodd,
-    var(--cut) 0, var(--far) 0, 100% var(--cut), 100% var(--far),
-    var(--far) 100%, var(--cut) 100%, 0 var(--far), 0 var(--cut), var(--cut) 0,
-    var(--near-in) var(--rim-width), var(--far-in) var(--rim-width),
-    var(--edge-in) var(--near-in), var(--edge-in) var(--far-in),
-    var(--far-in) var(--edge-in), var(--near-in) var(--edge-in),
-    var(--rim-width) var(--far-in), var(--rim-width) var(--near-in),
-    var(--near-in) var(--rim-width)
-  );
-}
-button.octagon {
+.key {
   position: relative;
+  display: grid;
+  place-items: center;
   padding: 0;
   color: #fff;
   font: inherit;
   font-weight: 700;
-  cursor: pointer;
-}
-button.octagon:focus-visible {
-  --rim: var(--orange);
-  --rim-width: 6px;
-  outline: 0;
-}
-button.octagon:active {
-  --face: var(--orange);
-  color: var(--ink);
-}
-
-button.pause {
-  position: fixed;
-  top: calc(var(--safe-top) + 8px);
-  left: calc(var(--safe-left) + 12px);
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-}
-.pause svg {
-  width: 22px;
-}
-
-/* Left thumb moves and guards, right thumb kicks: head above trunk like the targets, spin beside
-   the trunk kick it changes. */
-.touch button {
-  position: fixed;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-size: 1.05rem;
   line-height: 1;
+  cursor: pointer;
   touch-action: none;
 }
-.touch button svg {
-  width: 28px;
-}
-.touch button.armed {
-  --face: var(--orange);
+.key:active {
+  background: #ffffffd9;
   color: var(--ink);
 }
+button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.pause {
+  position: fixed;
+  top: calc(var(--safe-top) + 10px + var(--hud));
+  left: calc(var(--safe-left) + 16px);
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+}
+.pause svg {
+  width: 20px;
+}
+
+/* Left thumb moves and guards, right thumb kicks. */
 .stick {
   position: fixed;
   left: calc(var(--safe-left) + 16px);
-  bottom: calc(var(--safe-bottom) + 16px);
-  width: 136px;
-  height: 136px;
+  bottom: calc(var(--safe-bottom) + 14px);
+  width: 132px;
+  height: 132px;
   display: grid;
   place-items: center;
   touch-action: none;
@@ -344,72 +353,320 @@ button.pause {
 .knob {
   width: 48px;
   height: 48px;
-  background: #fff;
-  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+  border-radius: 50%;
+  background: #ffffffb3;
   pointer-events: none;
 }
-.touch .guard {
+.defence,
+.kicks {
+  position: fixed;
+  display: grid;
+  gap: 10px;
+}
+.defence {
   left: calc(var(--safe-left) + 16px);
-  bottom: calc(var(--safe-bottom) + 164px);
-  width: 72px;
-  height: 72px;
+  bottom: calc(var(--safe-bottom) + 156px);
+  grid-template: 74px / 74px 74px;
 }
-.touch .head,
-.touch .body {
+/* Head above trunk like the targets. Spin touches both, because one of them always follows it. */
+.kicks {
   right: calc(var(--safe-right) + 16px);
-  width: 88px;
-  height: 88px;
-  font-size: 1.25rem;
+  bottom: calc(var(--safe-bottom) + 14px);
+  grid-template: '. head' 88px 'spin body' 88px / 78px 88px;
 }
-.touch .head svg,
-.touch .body svg {
-  width: 36px;
+.head {
+  grid-area: head;
 }
-.touch .body {
-  bottom: calc(var(--safe-bottom) + 16px);
+.body {
+  grid-area: body;
 }
-.touch .head {
-  bottom: calc(var(--safe-bottom) + 116px);
+.spin {
+  grid-area: spin;
+  align-self: end;
+  height: 78px;
 }
-.touch .spin {
-  right: calc(var(--safe-right) + 116px);
-  bottom: calc(var(--safe-bottom) + 16px);
-  width: 72px;
-  height: 72px;
+.face {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 1.2rem;
+}
+.face svg {
+  width: 26px;
+}
+.head .face svg,
+.body .face svg {
+  width: 34px;
+}
+.guard .face svg {
+  width: 20px;
+}
+.slide {
+  position: absolute;
+  height: calc(100% - 6px);
+}
+.spin.armed,
+.spin:active {
+  background: var(--orange);
+  color: var(--ink);
+}
+.kicks.armed :is(.head, .body) {
+  border-color: var(--orange);
+  border-width: 4px;
 }
 
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 10;
+  display: grid;
+  align-content: safe center;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+.band {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 24px;
-  background: #0b1020e6;
-  text-align: center;
-  z-index: 10;
+  gap: 20px 56px;
+  padding: 56px calc(24px + var(--safe-right)) 56px calc(24px + var(--safe-left));
 }
-.overlay h1 {
+.band::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  border-block: 5px solid #fff;
+  background: var(--side, var(--ink));
+  transform: skewY(-3deg);
+}
+/* An open band shows the score itself, so the HUD behind it goes away, pause button included. */
+:is(.hud, .pause, .message):has(~ .overlay) {
+  visibility: hidden;
+}
+.lead {
+  display: grid;
+  gap: 14px;
+}
+.band h1,
+.round-call strong {
   margin: 0;
-  font-size: 2.5rem;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-style: italic;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1;
 }
 .detail {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.3rem;
 }
-.overlay button.octagon {
-  --cut: 16px;
-  --face: var(--orange);
-  --rim: var(--orange);
-  min-width: 200px;
-  min-height: 60px;
+.actions {
+  display: grid;
+  gap: 12px;
+  width: 210px;
+}
+.menu-action {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 2px solid #fff;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 700;
+  cursor: pointer;
+  transform: skewX(calc(-1 * var(--lean)));
+}
+.menu-action span {
+  display: block;
+  transform: skewX(var(--lean));
+}
+.menu-action:hover {
+  background: #fff;
   color: var(--ink);
-  font-size: 1.4rem;
 }
-.overlay button.octagon:focus-visible {
-  --rim: #fff;
+.menu-action.primary {
+  min-height: 60px;
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--ink);
+  font-size: 1.6rem;
+}
+.menu-action.primary:hover {
+  border-color: #fff;
+}
+.menu-action:active {
+  translate: 0 2px;
+}
+.band button:focus-visible {
+  outline-color: #fff;
+}
+.round-call {
+  position: fixed;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.tally b {
+  padding: 4px 14px;
+  border: 2px solid #fff;
+  background: var(--side);
+  font-size: 2.4rem;
+  line-height: 1;
+  transform: skewX(calc(-1 * var(--lean)));
+}
+.tally b + b {
+  margin-left: -14px;
+}
+.tally i {
+  display: block;
+  transform: skewX(var(--lean));
+}
+
+.guide {
+  max-width: 640px;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+.guide :is(p, dl, dd) {
+  margin: 0;
+}
+.guide dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 28px;
+  margin-top: 14px;
+}
+.guide dt {
+  font-size: 1.15em;
+  font-style: italic;
+  font-weight: 700;
+}
+/* The guide needs a fixed share of the row, or its long lines push the button below it. */
+.lead:has(.guide) {
+  flex: 0 1 640px;
+}
+
+/* Below this the two groups of keys would meet in the middle. */
+@media (max-width: 760px) {
+  .hint.left {
+    bottom: 62px;
+  }
+}
+/* The notes wrap to a third line here, so the call moves down a line to stay clear of them. */
+@media (max-width: 700px) {
+  .clock {
+    width: 6em;
+  }
+  .score {
+    width: 3.4em;
+  }
+  .who {
+    padding-inline: 0.3em 0;
+  }
+  .message {
+    top: calc(var(--safe-top) + 8px + 5 * var(--hud));
+    font-size: calc(1.2 * var(--hud));
+  }
+  .message:is(.red, .blue) {
+    translate: calc(var(--from) * 4%);
+  }
+  .message:is(.red, .blue) .call::before {
+    display: none;
+  }
+}
+@media (max-height: 440px) {
+  .band {
+    padding-block: 34px;
+    gap: 12px 32px;
+  }
+  .band::before {
+    transform: skewY(-2deg);
+  }
+  .band h1 {
+    font-size: 2rem;
+  }
+  .actions {
+    width: 160px;
+  }
+  .menu-action.primary {
+    min-height: 52px;
+  }
+  .lead:has(.guide) {
+    flex-basis: 560px;
+    gap: 8px;
+  }
+  .guide {
+    font-size: 1rem;
+  }
+  .guide dl {
+    gap: 8px 20px;
+    margin-top: 8px;
+  }
+}
+@media (max-height: 350px) {
+  .stick {
+    width: 112px;
+    height: 112px;
+  }
+  .defence {
+    bottom: calc(var(--safe-bottom) + 134px);
+    grid-template: 66px / 66px 66px;
+  }
+  .kicks {
+    grid-template: '. head' 78px 'spin body' 78px / 70px 78px;
+  }
+  .spin {
+    height: 70px;
+  }
+  .face svg {
+    width: 22px;
+  }
+  .guard .face svg {
+    width: 17px;
+  }
+}
+
+/* Motion answers events only: a score, a call, stamina spent, a band opening. */
+@media (prefers-reduced-motion: no-preference) {
+  .spent {
+    transition: width 0.35s 0.25s ease-out;
+  }
+  .score span {
+    animation: land 0.28s ease-out;
+  }
+  .call {
+    animation: strike 0.18s ease-out;
+  }
+  .band::before {
+    animation: sweep 0.22s ease-out;
+  }
+}
+@keyframes land {
+  from {
+    scale: 1.7;
+  }
+}
+@keyframes strike {
+  from {
+    opacity: 0;
+    translate: calc(var(--from, 0) * 4em);
+  }
+}
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
 }

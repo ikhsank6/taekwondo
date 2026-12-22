@@ -83,6 +83,22 @@ it('holds guard while Enter or Space is held on the button', async () => {
 it('keeps a word on every action next to its icon', () => {
   const { wrapper } = setup()
   const buttons = wrapper.findAll('button')
-  expect(buttons.map((b) => b.text()).sort()).toEqual(['Badan', 'Kepala', 'Putar', 'Tangkis'])
+  expect(buttons.map((b) => b.text()).sort()).toEqual(['Badan', 'Balas', 'Kepala', 'Putar', 'Tangkis'])
   expect(buttons.every((b) => b.find('svg[aria-hidden="true"]').exists())).toBe(true)
+})
+
+it('aims a held guard by sliding and releases a cancelled focus block', async () => {
+  const { touch, wrapper } = setup()
+  const guard = wrapper.get('[data-test="guard"]')
+  await guard.trigger('pointerdown', at(3, 20, 80))
+  await guard.trigger('pointermove', at(3, 20, 50))
+  expect(touch.poll()).toMatchObject({ guard: 'high', aggressive: true })
+  await guard.trigger('pointermove', at(3, 20, 100))
+  expect(touch.poll()).toMatchObject({ guard: 'low', aggressive: true })
+  await guard.trigger('pointerup', at(3, 20, 100))
+  const focus = wrapper.get('[data-test="focus"]')
+  await focus.trigger('pointerdown', at(4, 100))
+  expect(touch.poll().guard).toBe('focus')
+  await focus.trigger('pointercancel', at(4, 100))
+  expect(touch.poll().guard).toBe('none')
 })

@@ -23,7 +23,7 @@ const playToEnd = (game: ReturnType<typeof setup>['game'], elapsed: number) => {
 
 it('starts ready with the full clock', () => {
   const { game } = setup()
-  expect(game.hud).toMatchObject({ phase: 'ready', secondsLeft: 60, score: [0, 0], message: 'Joon-bi', winner: null })
+  expect(game.hud).toMatchObject({ phase: 'ready', round: 1, secondsLeft: 30, score: [0, 0], message: 'Joon-bi', winner: null })
 })
 
 it('freezes while paused but keeps drawing', () => {
@@ -63,7 +63,7 @@ it('restart clears the result', () => {
   const { game } = setup()
   playToEnd(game, FRAME)
   game.restart(9)
-  expect(game.hud).toMatchObject({ phase: 'ready', score: [0, 0], winner: null, paused: false, secondsLeft: 60 })
+  expect(game.hud).toMatchObject({ phase: 'ready', score: [0, 0], winner: null, paused: false, round: 1, secondsLeft: 30 })
 })
 
 it('only notifies when the snapshot changes', () => {

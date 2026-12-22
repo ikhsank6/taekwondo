@@ -28,3 +28,9 @@ export const BUFFER_TICKS = 6
 
 export const SCORE_STUN = { ticks: 20, knockback: 0.3 } as const
 export const TOUCH_STUN = { ticks: 8, knockback: 0.1 } as const
+
+export const FOCUS_WINDOW = 10
+export const FOCUS_COST = 12
+export const BLOCK_COST = 9
+export const PARRY_RECOVERY = 16
+export const EXCHANGE_TICKS = 20

@@ -43,16 +43,23 @@ function holdGuardKey(event: KeyboardEvent) {
   props.touch.press('guard')
 }
 
+let guardY = 0
 function holdGuard(event: PointerEvent) {
+  guardY = event.clientY
   ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
   props.touch.press('guard')
+}
+
+function holdFocus(event: PointerEvent) {
+  ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
+  props.touch.press('focus')
 }
 </script>
 
 <template>
   <div class="touch" @contextmenu.prevent>
     <div
-      class="stick octagon"
+      class="stick"
       data-test="stick"
       aria-label="Gerak"
       @pointerdown.prevent="grabStick"
@@ -62,55 +69,75 @@ function holdGuard(event: PointerEvent) {
       @lostpointercapture="dropStick"
     >
       <svg class="arrows" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
-        <path d="M6 50l14-13v26zM94 50L80 37v26z" />
-        <path d="M50 8l8 9H42zM50 92l8-9H42z" opacity="0.6" />
+        <path d="M7 50l12-10v20zM93 50 81 40v20z" />
+        <path d="M50 7l10 12H40zM50 93l10-12H40z" opacity="0.6" />
       </svg>
       <span class="knob" :style="{ transform: `translate(${knob.x * 40}px, ${knob.y * 40}px)` }"></span>
     </div>
-    <button
-      class="octagon guard"
-      data-test="guard"
-      @pointerdown.prevent="holdGuard"
-      @pointerup="touch.lift('guard')"
-      @pointercancel="touch.lift('guard')"
-      @lostpointercapture="touch.lift('guard')"
-      @keydown.enter="holdGuardKey"
-      @keydown.space="holdGuardKey"
-      @keyup.enter="touch.lift('guard')"
-      @keyup.space="touch.lift('guard')"
-      @blur="touch.lift('guard')"
-    >
-      <ActionIcon name="guard" />
-      Tangkis
-    </button>
-    <button
-      class="octagon head"
-      data-test="head"
-      @pointerdown.prevent="touch.press('head')"
-      @click="pressFromKeyboard($event, 'head')"
-    >
-      <ActionIcon name="head" />
-      Kepala
-    </button>
-    <button
-      class="octagon spin"
-      :class="{ armed: spinArmed }"
-      data-test="spin"
-      :aria-pressed="spinArmed"
-      @pointerdown.prevent="touch.press('spin')"
-      @click="pressFromKeyboard($event, 'spin')"
-    >
-      <ActionIcon name="spin" />
-      Putar
-    </button>
-    <button
-      class="octagon body"
-      data-test="body"
-      @pointerdown.prevent="touch.press('body')"
-      @click="pressFromKeyboard($event, 'body')"
-    >
-      <ActionIcon name="body" />
-      Badan
-    </button>
+    <div class="defence">
+      <button
+        class="key guard"
+        data-test="guard"
+        @pointerdown.prevent="holdGuard"
+        @pointermove="touch.aimGuard(guardY - $event.clientY)"
+        @pointerup="touch.lift('guard')"
+        @pointercancel="touch.lift('guard')"
+        @lostpointercapture="touch.lift('guard')"
+        @keydown.enter="holdGuardKey"
+        @keydown.space="holdGuardKey"
+        @keyup.enter="touch.lift('guard')"
+        @keyup.space="touch.lift('guard')"
+        @blur="touch.lift('guard')"
+      >
+        <span class="face"><ActionIcon name="guard" />Tangkis</span>
+        <!-- The guard can be slid up or down to pick the level; the marks are the only hint of that. -->
+        <svg class="slide" viewBox="0 0 12 66" aria-hidden="true" fill="currentColor">
+          <path d="M6 1l6 6H0zM6 65l6-6H0z" />
+        </svg>
+      </button>
+      <button
+        class="key focus"
+        data-test="focus"
+        @pointerdown.prevent="holdFocus"
+        @pointerup="touch.lift('focus')"
+        @pointercancel="touch.lift('focus')"
+        @lostpointercapture="touch.lift('focus')"
+        @keydown.enter.prevent="touch.press('focus')"
+        @keydown.space.prevent="touch.press('focus')"
+        @keyup.enter="touch.lift('focus')"
+        @keyup.space="touch.lift('focus')"
+        @blur="touch.lift('focus')"
+      >
+        <span class="face"><ActionIcon name="counter" />Balas</span>
+      </button>
+    </div>
+    <div class="kicks" :class="{ armed: spinArmed }">
+      <button
+        class="key head"
+        data-test="head"
+        @pointerdown.prevent="touch.press('head')"
+        @click="pressFromKeyboard($event, 'head')"
+      >
+        <span class="face"><ActionIcon name="head" />Kepala</span>
+      </button>
+      <button
+        class="key spin"
+        :class="{ armed: spinArmed }"
+        data-test="spin"
+        :aria-pressed="spinArmed"
+        @pointerdown.prevent="touch.press('spin')"
+        @click="pressFromKeyboard($event, 'spin')"
+      >
+        <span class="face"><ActionIcon name="spin" />Putar</span>
+      </button>
+      <button
+        class="key body"
+        data-test="body"
+        @pointerdown.prevent="touch.press('body')"
+        @click="pressFromKeyboard($event, 'body')"
+      >
+        <span class="face"><ActionIcon name="body" />Badan</span>
+      </button>
+    </div>
   </div>
 </template>

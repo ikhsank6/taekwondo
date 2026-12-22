@@ -24,7 +24,7 @@ export interface MoveData {
 export const MOVES = data as Record<MoveId, MoveData>
 
 export function resolveMoveId(attack: 'body' | 'head', spin: boolean): MoveId {
-  if (attack === 'head') return 'dollyeo_head'
+  if (attack === 'head') return spin ? 'dwi_huryeo' : 'dollyeo_head'
   return spin ? 'dwi' : 'dollyeo_body'
 }
 

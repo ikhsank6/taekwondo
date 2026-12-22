@@ -15,6 +15,7 @@ it.each([
   [body, 'dollyeo_body', 'trunk', 2, 12],
   [head, 'dollyeo_head', 'head', 3, 16],
   [back, 'dwi', 'trunk', 4, 18],
+  [{ ...head, spin: true }, 'dwi_huryeo', 'head', 5, 22],
 ] as const)('scores on the first active tick: %#', (input, moveId, target, points, startup) => {
   expect(hits(press(simAt(1.25), input, startup).events)).toEqual([])
   expect(hits(press(simAt(1.25), input, startup + 1).events)).toEqual([
@@ -22,8 +23,8 @@ it.each([
   ])
 })
 
-it('maps spin plus head to a plain head kick for now', () => {
-  expect(resolveMoveId('head', true)).toBe('dollyeo_head')
+it('maps spin plus head to a spinning hook kick', () => {
+  expect(resolveMoveId('head', true)).toBe('dwi_huryeo')
 })
 
 it('reports the phase of an attack', () => {
@@ -106,10 +107,15 @@ it.each([
   if (expected === 2) expect(second.state.fighters[0].action?.tick).toBe(0)
 })
 
-it('never locks attacks at zero stamina', () => {
+it('blocks attacks and guards at exhaustion, then allows both after recovery', () => {
   const s = simAt(1.25)
   s.fighters[0].stamina = 0
-  const { events, state } = press(s, body, 14)
+  const tired = run(s, 12, { ...body, guard: 'low' })
+  expect(tired.events).toEqual([])
+  expect(tired.state.fighters[0]).toMatchObject({ exhausted: true, guard: 'none', action: null })
+  const rested = run(tired.state, 150).state
+  expect(run(rested, 1, guard('high')).state.fighters[0].guard).toBe('high')
+  const { events, state } = press(rested, body, 14)
   expect(events[0]).toEqual({ type: 'attack', fighter: 0, moveId: 'dollyeo_body' })
   expect(state.fighters[0].stamina).toBeGreaterThanOrEqual(0)
   expect(state.fighters[0].action?.recoveryTicks).toBe(23)
@@ -138,4 +144,41 @@ it('lifts the kicking foot, so only the front foot counts for the line', () => {
 
 it('leaves a missed back kick open to a round kick', () => {
   expect(MOVES.dwi.recovery).toBeGreaterThan(MOVES.dollyeo_body.startup + 10)
+})
+
+it('parrying the correct level stops the attacker and restores stamina', () => {
+  const s = simAt(1.25)
+  s.fighters[1].stamina = 50
+  const parry = { ...guard('high'), aggressive: true }
+  const result = press(s, head, 17, parry)
+  expect(result.events).toContainEqual({ type: 'defence', fighter: 1, technique: 'parry' })
+  expect(result.state.fighters[0].stun?.ticksLeft).toBeGreaterThan(0)
+  expect(result.state.fighters[1].stamina).toBeGreaterThan(50)
+  expect(hits(press(s, body, 13, parry).events)[0]).toMatchObject({ points: 2 })
+})
+
+it('a focus block counters only when timed near impact', () => {
+  const focus = guard('focus')
+  const early = press(simAt(1.25), body, 13, focus)
+  expect(hits(early.events)[0]).toMatchObject({ attacker: 0, points: 2 })
+  const incoming = press(simAt(1.25), body, 9)
+  const counter = run(incoming.state, 4, NEUTRAL_INPUT, focus)
+  expect(counter.events).toContainEqual({ type: 'defence', fighter: 1, technique: 'counter' })
+  expect(hits(run(counter.state, 15).events)[0]).toMatchObject({ attacker: 1, points: 2 })
+})
+
+it('back plus low swaps sides only against a guard and turns both athletes', () => {
+  const breaker = { ...body, moveX: -1 }
+  const first = press(simAt(1.45), breaker, 19, guard('low'))
+  expect(first.events).toContainEqual({ type: 'defence', fighter: 0, technique: 'breaker' })
+  expect(hits(first.events)).toHaveLength(0)
+  const [a, b] = first.state.fighters
+  const after = run(first.state, 20, head, head)
+  expect(after.events).toHaveLength(0)
+  expect(after.state.fighters[0].pos.x).toBeCloseTo(b.pos.x)
+  expect(after.state.fighters[1].pos.x).toBeCloseTo(a.pos.x)
+  expect(after.state.fighters[0].facing.x).toBeCloseTo(-1)
+  const second = press(after.state, { ...body, moveX: 1 }, 19, guard('high'))
+  expect(second.state.exchange).toBeDefined()
+  expect(press(simAt(1.45), breaker, 19).state.exchange).toBeUndefined()
 })

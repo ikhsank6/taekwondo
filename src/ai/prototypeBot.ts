@@ -17,6 +17,7 @@ const JAMMED_RANGE = 0.85
 
 interface Sighting {
   pos: Vec2
+  guarding: boolean
   phase: MovePhase
   moveId: MoveId | null
   /** Identifies one particular attack, so the bot decides about it only once. */
@@ -44,6 +45,7 @@ export function createBot(seed: number): Bot {
   function look(opponent: FighterState, tick: number): Sighting | null {
     sightings.push({
       pos: opponent.pos,
+      guarding: opponent.guard !== 'none',
       phase: movePhase(opponent),
       moveId: opponent.action?.moveId ?? null,
       attackStart: opponent.action ? tick - opponent.action.tick : -1,
@@ -56,7 +58,7 @@ export function createBot(seed: number): Bot {
     const roll = random()
     if (roll < 0.55) return { attack: 'body', spin: false }
     if (roll < 0.8) return { attack: 'head', spin: false }
-    return { attack: 'body', spin: true }
+    return { attack: roll < .93 ? 'body' : 'head', spin: true }
   }
 
   function walk(me: FighterState, seen: Sighting | null): InputFrame {
@@ -80,7 +82,7 @@ export function createBot(seed: number): Bot {
 
   return {
     next(match, self) {
-      if (match.phase !== 'fight') {
+      if (match.phase !== 'fight' || match.sim.exchange) {
         sightings.length = 0
         return NEUTRAL_INPUT
       }
@@ -127,6 +129,9 @@ export function createBot(seed: number): Bot {
       if (distance <= ATTACK_RANGE && attackCooldown <= 0) {
         attackCooldown = between(MIN_PAUSE, MAX_PAUSE)
         guardTicks = random() < 0.35 ? between(20, 40) : 0
+        if (seen?.guarding && random() < .46) {
+          return { ...NEUTRAL_INPUT, moveX: -me.facing.x, attack: 'body' }
+        }
         return { ...NEUTRAL_INPUT, ...chooseAttack() }
       }
 

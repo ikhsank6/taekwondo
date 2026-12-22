@@ -22,8 +22,8 @@ function play(match: MatchState, ticks: number, blue: InputFrame = NEUTRAL_INPUT
 
 function fighting(distance = 1.25): MatchState {
   const { match } = play(createMatch(), 90)
-  match.sim.fighters[0].pos.x = -distance / 2
-  match.sim.fighters[1].pos.x = distance / 2
+  match.sim.fighters[0].pos.x = distance / 2
+  match.sim.fighters[1].pos.x = -distance / 2
   return match
 }
 
@@ -32,7 +32,7 @@ it('ignores input until ready ends', () => {
   const { match, events } = play(start, 90, { ...body, moveX: 1 })
   expect(match.sim).toEqual(start.sim)
   expect(events).toEqual([{ type: 'phase', phase: 'fight' }])
-  expect(match.ticksLeft).toBe(3600)
+  expect(match.ticksLeft).toBe(1800)
 })
 
 it('adds points from scoring hits only', () => {
@@ -41,6 +41,19 @@ it('adds points from scoring hits only', () => {
   const guarded = { ...NEUTRAL_INPUT, guard: 'low' as const }
   const blocked = play(fighting(), 1, body, guarded)
   expect(play(blocked.match, 20, NEUTRAL_INPUT, guarded).match.score).toEqual([0, 0])
+})
+
+it('uses the direction at the key press for a five-point spinning head kick', () => {
+  const first = play(fighting(1.31), 1, NEUTRAL_INPUT, { ...NEUTRAL_INPUT, attack: 'head', attackDirection: -1 })
+  expect(first.events).toContainEqual({ type: 'attack', fighter: 1, moveId: 'dwi_huryeo' })
+  expect(play(first.match, 25).match.score).toEqual([0, 5])
+})
+
+it('does not clear exhaustion during a boundary break', () => {
+  const m = fighting()
+  m.sim.fighters[0].pos.x = 3.7
+  m.sim.fighters[0].stamina = 0
+  expect(play(m, 61).match.sim.fighters[0].exhausted).toBe(true)
 })
 
 it('penalises leaving the area, then restarts from the marks', () => {
@@ -54,7 +67,7 @@ it('penalises leaving the area, then restarts from the marks', () => {
   expect(play(out.match, 59).match.phase).toBe('break')
   const { match, events } = play(out.match, 60)
   expect(events).toEqual([{ type: 'phase', phase: 'fight' }])
-  expect(match.sim.fighters.map((f) => f.pos)).toEqual([{ x: -1, z: 0 }, { x: 1, z: 0 }])
+  expect(match.sim.fighters.map((f) => f.pos)).toEqual([{ x: 1, z: 0 }, { x: -1, z: 0 }])
   expect(match.sim.fighters[0].stamina).toBe(stamina)
   expect(match.score).toEqual([0, 1])
 })
@@ -73,8 +86,16 @@ it('stops the clock during break', () => {
   expect(play(match, 60).match.ticksLeft).toBe(match.ticksLeft)
 })
 
-it('ends after 3600 fight ticks and then stays put', () => {
-  const before = play(fighting(3), 3599)
+it('carries the score over three 30-second rounds, then stops', () => {
+  const m = fighting(3)
+  m.score = [4, 7]
+  const interval = play(m, 1800).match
+  expect(interval).toMatchObject({ phase: 'interval', round: 1, ticksLeft: 0, score: [4, 7] })
+  const next = play(interval, 150, body).match
+  expect(next).toMatchObject({ phase: 'ready', round: 2, ticksLeft: 1800, score: [4, 7] })
+  expect(next.sim.fighters.every(f => !f.action && f.stamina === 100)).toBe(true)
+  const before = play(next, 90 + 1800 + 150 + 90 + 1799)
+  expect(before.match).toMatchObject({ round: 3, ticksLeft: 1, score: [4, 7] })
   expect(before.match.phase).toBe('fight')
   const { match, events } = play(before.match, 1)
   expect(match.phase).toBe('over')

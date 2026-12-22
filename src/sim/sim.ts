@@ -3,6 +3,11 @@ import { applyHit, findHit } from './combat'
 import { MOVES, movePhase, resolveMoveId } from './moves'
 import {
   AUTO_GUARD_DELAY,
+  BLOCK_COST,
+  EXCHANGE_TICKS,
+  FOCUS_COST,
+  FOCUS_WINDOW,
+  PARRY_RECOVERY,
   BUFFER_TICKS,
   FOOT_OFFSET,
   FOOT_RADIUS,
@@ -26,6 +31,8 @@ function createFighter(x: number): FighterState {
     pos: { x, z: 0 },
     facing: { x: x < 0 ? 1 : -1, z: 0 },
     stamina: STAMINA_MAX,
+    exhausted: false,
+    focusTicks: 0,
     guard: 'none',
     action: null,
     stun: null,
@@ -82,20 +89,35 @@ function advanceTimers(f: FighterState): void {
 /** Starts a pressed or buffered attack if the fighter is free. Returns the move that began. */
 function tryAttack(f: FighterState, input: InputFrame): MoveId | null {
   if (input.attack !== 'none') {
-    f.buffered = { moveId: resolveMoveId(input.attack, input.spin), ticksLeft: BUFFER_TICKS }
+    const direction = input.attackDirection ?? input.moveX
+    const retreat = direction * f.facing.x < -.35
+    const breaker = input.attack === 'body' && !input.spin && retreat
+    f.buffered = { moveId: resolveMoveId(input.attack, input.spin || retreat), ticksLeft: BUFFER_TICKS, breaker }
   }
   if (!f.buffered || movePhase(f) !== 'free') return null
-  const { moveId } = f.buffered
+  const { moveId, breaker } = f.buffered
   const move = MOVES[moveId]
   f.buffered = null
-  f.stamina = Math.max(0, f.stamina - move.stamina)
+  if (f.exhausted || f.stamina < move.stamina) return null
+  f.stamina -= move.stamina
   const slowdown = f.stamina < LOW_STAMINA ? LOW_STAMINA_RECOVERY : 1
-  f.action = { moveId, tick: 0, recoveryTicks: Math.round(move.recovery * slowdown), resolved: false }
+  f.action = { moveId, breaker, tick: 0, recoveryTicks: Math.round(move.recovery * slowdown), resolved: false }
   return moveId
 }
 
 function guardLevel(f: FighterState, input: InputFrame, opponentBefore: FighterState): GuardLevel {
-  if (movePhase(f) !== 'free') return 'none'
+  if (input.guard !== 'focus') f.focusTicks = 0
+  if (movePhase(f) !== 'free' || f.exhausted) return 'none'
+  if (input.guard === 'focus') {
+    if (!f.focusTicks) {
+      if (f.stamina < FOCUS_COST) return 'none'
+      f.stamina -= FOCUS_COST
+    }
+    f.focusTicks++
+    if (f.focusTicks > FOCUS_WINDOW) return 'none'
+    const incoming = opponentBefore.action
+    return incoming && MOVES[incoming.moveId].target === 'head' ? 'high' : 'low'
+  }
   if (input.guard !== 'auto') return input.guard
   const threat = opponentBefore.action
   if (!threat || threat.tick < AUTO_GUARD_DELAY) return 'low'
@@ -145,6 +167,40 @@ function isFootOutside(f: FighterState, offset: number): boolean {
   return isOutside({ x: f.pos.x + f.facing.x * offset, z: f.pos.z + f.facing.z * offset }, FOOT_RADIUS)
 }
 
+function beginExchange([a, b]: [FighterState, FighterState]): NonNullable<SimState['exchange']> {
+  for (const f of [a, b]) {
+    f.action = null
+    f.buffered = null
+    f.guard = 'none'
+    f.stun = null
+  }
+  return {
+    origin: { x: (a.pos.x + b.pos.x) / 2, z: (a.pos.z + b.pos.z) / 2 },
+    offset: { x: (a.pos.x - b.pos.x) / 2, z: (a.pos.z - b.pos.z) / 2 },
+    tick: 0,
+  }
+}
+
+// Trace opposite semicircles, keeping both athletes separated throughout the swap.
+function exchangeStep(state: SimState, fighters: [FighterState, FighterState]): SimState {
+  const exchange = state.exchange!
+  const { origin, offset } = exchange
+  const tick = exchange.tick + 1
+  const t = tick / EXCHANGE_TICKS
+  const along = 1 - 2 * t * t * (3 - 2 * t)
+  const across = Math.sqrt(Math.max(0, 1 - along * along))
+  for (const side of SIDES) {
+    const sign = side === 0 ? 1 : -1
+    fighters[side].pos = {
+      x: origin.x + sign * (offset.x * along - offset.z * across),
+      z: origin.z + sign * (offset.z * along + offset.x * across),
+    }
+  }
+  faceOpponent(fighters[0], fighters[1])
+  faceOpponent(fighters[1], fighters[0])
+  return { tick: state.tick + 1, fighters, exchange: tick < EXCHANGE_TICKS ? { ...exchange, tick } : undefined }
+}
+
 export function stepSim(
   state: SimState,
   inputs: readonly [InputFrame, InputFrame],
@@ -155,10 +211,14 @@ export function stepSim(
     cloneFighter(state.fighters[1]),
   ]
 
+  if (state.exchange) return { state: exchangeStep(state, fighters), events }
+  let exchange: SimState['exchange']
   const moved: [number, number] = [0, 0]
   for (const side of SIDES) {
     const f = fighters[side]
     advanceTimers(f)
+    if (f.stamina <= 0) f.exhausted = true
+    if (f.stamina >= LOW_STAMINA) f.exhausted = false
     const moveId = tryAttack(f, inputs[side])
     if (moveId) events.push({ type: 'attack', fighter: side, moveId })
     f.guard = guardLevel(f, inputs[side], state.fighters[side === 0 ? 1 : 0])
@@ -180,7 +240,33 @@ export function stepSim(
     if (!hit) continue
     const attacker = fighters[hit.attacker]
     if (attacker.action) attacker.action.resolved = true
-    applyHit(hit, attacker, fighters[hit.attacker === 0 ? 1 : 0])
+    const defendingSide = hit.attacker === 0 ? 1 : 0
+    const defender = fighters[defendingSide]
+    if (attacker.action?.breaker && defender.guard !== 'none') {
+      exchange = beginExchange(fighters)
+      events.push({ type: 'defence', fighter: hit.attacker, technique: 'breaker' })
+      break
+    }
+    if (hit.guarded && (defender.focusTicks > 0 || inputs[defendingSide].aggressive)) {
+      const counter = defender.focusTicks > 0
+      attacker.action = null
+      attacker.buffered = null
+      attacker.stun = { ticksLeft: counter ? 16 : 24, stepX: 0, stepZ: 0 }
+      if (counter) {
+        const distance = Math.hypot(attacker.pos.x - defender.pos.x, attacker.pos.z - defender.pos.z)
+        const kick = distance < .95 ? 'dollyeo_head' : 'dollyeo_body'
+        defender.guard = 'none'
+        defender.buffered = null
+        defender.action = { moveId: kick, tick: 0, recoveryTicks: MOVES[kick].recovery, resolved: false }
+        events.push({ type: 'attack', fighter: defendingSide, moveId: kick })
+      } else {
+        defender.stamina = Math.min(STAMINA_MAX, defender.stamina + PARRY_RECOVERY)
+      }
+      events.push({ type: 'defence', fighter: defendingSide, technique: counter ? 'counter' : 'parry' })
+      continue
+    }
+    if (hit.guarded) defender.stamina = Math.max(0, defender.stamina - BLOCK_COST)
+    applyHit(hit, attacker, defender)
     events.push(hit)
   }
 
@@ -193,5 +279,5 @@ export function stepSim(
     }
   }
 
-  return { state: { tick: state.tick + 1, fighters }, events }
+  return { state: { tick: state.tick + 1, fighters, exchange }, events }
 }

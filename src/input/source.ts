@@ -14,12 +14,15 @@ export function combineInputs(sources: readonly InputSource[]): InputSource {
     poll() {
       const frames = sources.map((source) => source.poll())
       const attacking = frames.find((frame) => frame.attack !== 'none') ?? NEUTRAL_INPUT
+      const blocking = frames.find((frame) => frame.guard !== 'none')
       return {
         moveX: clampUnit(frames.reduce((sum, frame) => sum + frame.moveX, 0)),
         moveZ: clampUnit(frames.reduce((sum, frame) => sum + frame.moveZ, 0)),
         attack: attacking.attack,
         spin: attacking.spin,
-        guard: frames.find((frame) => frame.guard !== 'none')?.guard ?? 'none',
+        guard: blocking?.guard ?? 'none',
+        ...(blocking?.aggressive && { aggressive: true }),
+        ...(attacking.attackDirection !== undefined && { attackDirection: attacking.attackDirection }),
       }
     },
     release() {
