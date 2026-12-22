@@ -11,6 +11,10 @@ describe('choosing the arena', () => {
     expect(arenaName('?debug&arena=senja')).toBe('senja')
     expect(arenaName('?arena=toString')).toBe('haneul')
   })
+  it('otherwise returns to the last one chosen', () => {
+    expect(arenaName('', 'senja')).toBe('senja')
+    expect(arenaName('?arena=dojang', 'senja')).toBe('dojang')
+  })
 })
 
 describe.each(Object.keys(ARENAS))('the %s model', (name) => {

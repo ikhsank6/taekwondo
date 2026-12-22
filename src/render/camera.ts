@@ -36,3 +36,40 @@ export function frameCamera(
     target: [x, 1.22, z],
   }
 }
+
+/** What the camera is for: the match, the opening kick, Hong up close, or two fighters beside a panel. */
+export type Shot = 'match' | 'intro' | 'home' | 'guide'
+
+export interface Framing {
+  position: [number, number, number]
+  target: [number, number, number]
+  /** Slides the finished picture across the screen, as a share of its size: right and down are positive. */
+  shift: [number, number]
+}
+
+/** Side of the camera that Hong's face is turned to. */
+const PORTRAIT_YAW = (32 * Math.PI) / 180
+
+export function frameShot(shot: Shot, blue: Vec2, red: Vec2, aspect: number): Framing {
+  const upright = aspect < 1
+  if (shot === 'home') {
+    const distance = upright ? 3.5 : 2.75
+    return {
+      position: [red.x + Math.sin(PORTRAIT_YAW) * distance, 1.2, red.z + Math.cos(PORTRAIT_YAW) * distance],
+      target: [red.x, upright ? 0.92 : 1.02, red.z],
+      shift: upright ? [0, -0.17] : [0.2, 0],
+    }
+  }
+  const { position, target } = frameCamera(blue, red, aspect)
+  if (shot === 'intro') {
+    // Low and near, so the kick rises above the lens.
+    const reach = upright ? 1 : 0.86
+    return {
+      position: [target[0], 0.62, target[2] + (position[2] - target[2]) * reach],
+      target: [target[0], 1.12, target[2]],
+      shift: [0, 0],
+    }
+  }
+  if (shot === 'guide') return { position, target, shift: upright ? [0, -0.2] : [0.22, 0] }
+  return { position, target, shift: [0, 0] }
+}

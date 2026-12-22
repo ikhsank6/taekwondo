@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { CAMERA_FOV, frameCamera } from '../../src/render/camera'
+import { CAMERA_FOV, frameCamera, frameShot } from '../../src/render/camera'
 import type { Vec2 } from '../../src/sim/types'
 
 const ASPECTS = [16 / 9, 19.5 / 9, 4 / 3]
@@ -84,4 +84,26 @@ it('keeps heads below the scoreboard and its message on a small phone', () => {
   const headTop = ((1 - new Vector3(a.x, 1.75, a.z).project(camera).y) / 2) * 375
   // The message plate ends 119 px from the top.
   expect(headTop).toBeGreaterThan(119)
+})
+
+const HOME_SCREENS = [
+  { screen: 'a wide phone', aspect: 844 / 390 },
+  { screen: 'a desktop', aspect: 16 / 9 },
+  { screen: 'an upright phone', aspect: 390 / 844 },
+]
+
+it.each(HOME_SCREENS)('leaves room for the menu beside Hong on $screen', ({ aspect }) => {
+  const hong = { x: -1, z: 0 }
+  const { position, target, shift } = frameShot('home', { x: 1, z: 0 }, hong, aspect)
+  const camera = new PerspectiveCamera(CAMERA_FOV, aspect)
+  camera.position.set(...position)
+  camera.lookAt(...target)
+  camera.updateMatrixWorld()
+  const head = new Vector3(hong.x, 1.6, hong.z).project(camera)
+  // A shift is a share of the whole screen, which is two units wide here.
+  const x = head.x + 2 * shift[0]
+  const y = head.y - 2 * shift[1]
+  expect(Math.abs(y)).toBeLessThan(0.95)
+  if (aspect > 1) expect(x).toBeGreaterThan(0.25)
+  else expect(y).toBeGreaterThan(0.3)
 })

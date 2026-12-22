@@ -10,9 +10,12 @@ export const ARENAS = {
 
 export type ArenaName = keyof typeof ARENAS
 
-export function arenaName(search: string): ArenaName {
+export const isArena = (name: unknown): name is ArenaName => typeof name === 'string' && Object.hasOwn(ARENAS, name)
+
+/** The arena named in the address, or else the one remembered from last time. */
+export function arenaName(search: string, remembered: ArenaName = 'haneul'): ArenaName {
   const wanted = new URLSearchParams(search).get('arena')
-  return wanted !== null && Object.hasOwn(ARENAS, wanted) ? (wanted as ArenaName) : 'haneul'
+  return isArena(wanted) ? wanted : remembered
 }
 
 /** Loads the backdrop. The match is playable without it, so a failed load only leaves plain sky. */
