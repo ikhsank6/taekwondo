@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import ActionIcon from './ActionIcon.vue'
+
 defineProps<{ score: [number, number] }>()
 </script>
 
 <template>
   <p class="tally">
-    <span>Kamu</span>
-    <b class="red"><i>{{ String(score[1]).padStart(2, '0') }}</i></b>
-    <b class="blue"><i>{{ String(score[0]).padStart(2, '0') }}</i></b>
-    <span>Komputer</span>
+    <span class="sr">Kamu</span>
+    <ActionIcon class="red" name="hong" />
+    <b class="red">{{ score[1] }}</b>
+    <b class="blue">{{ score[0] }}</b>
+    <ActionIcon class="blue" name="chung" />
+    <span class="sr">Komputer</span>
   </p>
 </template>

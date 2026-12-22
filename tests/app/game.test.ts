@@ -23,7 +23,7 @@ const playToEnd = (game: ReturnType<typeof setup>['game'], elapsed: number) => {
 
 it('starts ready with the full clock', () => {
   const { game } = setup()
-  expect(game.hud).toMatchObject({ phase: 'ready', round: 1, secondsLeft: 30, score: [0, 0], message: 'Joon-bi', winner: null })
+  expect(game.hud).toMatchObject({ phase: 'ready', round: 1, secondsLeft: 30, score: [0, 0], call: { word: 'Joon-bi', side: null }, winner: null })
 })
 
 it('freezes while paused but keeps drawing', () => {
@@ -76,12 +76,12 @@ it('only notifies when the snapshot changes', () => {
   for (const h of [game.hud]) expect(h.stamina.every(Number.isInteger)).toBe(true)
 })
 
-it('says which side a message is about', () => {
+it('says which side a call rewards', () => {
   const { game, onHud } = setup()
-  expect(game.hud.messageSide).toBeNull()
+  expect(game.hud.call!.side).toBeNull()
   playToEnd(game, FRAME)
-  const lines = onHud.mock.calls.map(([h]) => h).filter((h) => h.message?.startsWith('+'))
-  expect(lines.length).toBeGreaterThan(0)
-  // The side named by the message is the one whose score had just gone up.
-  expect(lines.every((h) => h.messageSide !== null && h.score[h.messageSide] > 0)).toBe(true)
+  const scored = onHud.mock.calls.map(([h]) => h).filter((h) => h.call?.points)
+  expect(scored.length).toBeGreaterThan(0)
+  // The side named by the call is the one whose score had just gone up.
+  expect(scored.every((h) => h.call!.side !== null && h.score[h.call!.side] > 0)).toBe(true)
 })

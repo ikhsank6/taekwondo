@@ -80,11 +80,32 @@ it('holds guard while Enter or Space is held on the button', async () => {
   }
 })
 
-it('keeps a word on every action next to its icon', () => {
+const NAMES = ['Badan', 'Balas', 'Kepala', 'Putar', 'Tangkis']
+
+it('writes the names for a first match and keeps them for screen readers after it', async () => {
   const { wrapper } = setup()
   const buttons = wrapper.findAll('button')
-  expect(buttons.map((b) => b.text()).sort()).toEqual(['Badan', 'Balas', 'Kepala', 'Putar', 'Tangkis'])
-  expect(buttons.every((b) => b.find('svg[aria-hidden="true"]').exists())).toBe(true)
+  const labels = () => buttons.map((b) => b.attributes('aria-label')).sort()
+  expect(labels()).toEqual(NAMES)
+  expect(buttons.every((b) => b.text() === '' && b.find('svg[aria-hidden="true"]').exists())).toBe(true)
+  await wrapper.setProps({ labels: true })
+  expect(buttons.map((b) => b.text()).sort()).toEqual(NAMES)
+  expect(labels()).toEqual(NAMES)
+})
+
+it('shows the spinning kicks while a spin is armed', async () => {
+  const { wrapper } = setup()
+  const picture = (name: string) => wrapper.get(`[data-test="${name}"] .icon`).attributes('viewBox')
+  const plain = [picture('body'), picture('head')]
+  await wrapper.setProps({ spinArmed: true })
+  expect(picture('body')).not.toBe(plain[0])
+  expect(picture('head')).not.toBe(plain[1])
+})
+
+it('dims the kicks while they are locked', async () => {
+  const { wrapper } = setup()
+  await wrapper.setProps({ tired: true })
+  expect(wrapper.get('.kicks').classes()).toContain('tired')
 })
 
 it('aims a held guard by sliding and releases a cancelled focus block', async () => {

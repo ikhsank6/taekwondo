@@ -3,7 +3,14 @@ import { ref } from 'vue'
 import type { TouchInput } from '../input/touch'
 import ActionIcon from './ActionIcon.vue'
 
-const props = defineProps<{ touch: TouchInput; spinArmed: boolean }>()
+const props = defineProps<{
+  touch: TouchInput
+  spinArmed: boolean
+  /** Writes the name of each action under its picture. */
+  labels?: boolean
+  /** The fighter is out of stamina, so kicks do nothing for now. */
+  tired?: boolean
+}>()
 
 const knob = ref({ x: 0, y: 0 })
 let finger: number | null = null
@@ -61,6 +68,7 @@ function holdFocus(event: PointerEvent) {
     <div
       class="stick"
       data-test="stick"
+      role="img"
       aria-label="Gerak"
       @pointerdown.prevent="grabStick"
       @pointermove="moveStick"
@@ -69,15 +77,15 @@ function holdFocus(event: PointerEvent) {
       @lostpointercapture="dropStick"
     >
       <svg class="arrows" viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
-        <path d="M7 50l12-10v20zM93 50 81 40v20z" />
-        <path d="M50 7l10 12H40zM50 93l10-12H40z" opacity="0.6" />
+        <path d="M8 50l11-9v18zM92 50 81 41v18zM50 8l9 11H41zM50 92l9-11H41z" />
       </svg>
       <span class="knob" :style="{ transform: `translate(${knob.x * 40}px, ${knob.y * 40}px)` }"></span>
     </div>
     <div class="defence">
       <button
-        class="key guard"
+        class="oct"
         data-test="guard"
+        aria-label="Tangkis"
         @pointerdown.prevent="holdGuard"
         @pointermove="touch.aimGuard(guardY - $event.clientY)"
         @pointerup="touch.lift('guard')"
@@ -89,15 +97,18 @@ function holdFocus(event: PointerEvent) {
         @keyup.space="touch.lift('guard')"
         @blur="touch.lift('guard')"
       >
-        <span class="face"><ActionIcon name="guard" />Tangkis</span>
-        <!-- The guard can be slid up or down to pick the level; the marks are the only hint of that. -->
-        <svg class="slide" viewBox="0 0 12 66" aria-hidden="true" fill="currentColor">
-          <path d="M6 1l6 6H0zM6 65l6-6H0z" />
-        </svg>
+        <span class="face">
+          <!-- The guard can be slid up or down to pick the level; the marks are the only hint of that. -->
+          <svg class="slide" viewBox="0 0 12 66" aria-hidden="true" fill="currentColor">
+            <path d="M6 1l6 6H0zM6 65l6-6H0z" />
+          </svg>
+          <ActionIcon name="guard" /><span v-if="labels">Tangkis</span>
+        </span>
       </button>
       <button
-        class="key focus"
+        class="oct"
         data-test="focus"
+        aria-label="Balas"
         @pointerdown.prevent="holdFocus"
         @pointerup="touch.lift('focus')"
         @pointercancel="touch.lift('focus')"
@@ -108,35 +119,39 @@ function holdFocus(event: PointerEvent) {
         @keyup.space="touch.lift('focus')"
         @blur="touch.lift('focus')"
       >
-        <span class="face"><ActionIcon name="counter" />Balas</span>
+        <span class="face"><ActionIcon name="counter" /><span v-if="labels">Balas</span></span>
       </button>
     </div>
-    <div class="kicks" :class="{ armed: spinArmed }">
+    <!-- With a spin armed, the two kicks show the kick that will really come out. -->
+    <div class="kicks" :class="{ tired }">
       <button
-        class="key head"
+        class="oct main head"
         data-test="head"
+        aria-label="Kepala"
         @pointerdown.prevent="touch.press('head')"
         @click="pressFromKeyboard($event, 'head')"
       >
-        <span class="face"><ActionIcon name="head" />Kepala</span>
+        <span class="face"><ActionIcon :name="spinArmed ? 'spinHead' : 'head'" /><span v-if="labels">Kepala</span></span>
       </button>
       <button
-        class="key spin"
+        class="oct spin"
         :class="{ armed: spinArmed }"
         data-test="spin"
+        aria-label="Putar"
         :aria-pressed="spinArmed"
         @pointerdown.prevent="touch.press('spin')"
         @click="pressFromKeyboard($event, 'spin')"
       >
-        <span class="face"><ActionIcon name="spin" />Putar</span>
+        <span class="face"><ActionIcon name="spin" /><span v-if="labels">Putar</span></span>
       </button>
       <button
-        class="key body"
+        class="oct main body"
         data-test="body"
+        aria-label="Badan"
         @pointerdown.prevent="touch.press('body')"
         @click="pressFromKeyboard($event, 'body')"
       >
-        <span class="face"><ActionIcon name="body" />Badan</span>
+        <span class="face"><ActionIcon :name="spinArmed ? 'spinBody' : 'body'" /><span v-if="labels">Badan</span></span>
       </button>
     </div>
   </div>

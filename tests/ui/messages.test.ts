@@ -1,23 +1,29 @@
 import { expect, it } from 'vitest'
-import { describeEvent, splitPoints, winnerText } from '../../src/ui/messages'
+import { describeEvent, mergeCalls } from '../../src/ui/messages'
+import type { MoveId } from '../../src/sim/types'
 
-const hit = (moveId: 'dollyeo_body' | 'dollyeo_head' | 'dwi', target: 'trunk' | 'head', points: number) =>
+const hit = (moveId: MoveId, target: 'trunk' | 'head', points: number) =>
   describeEvent({ type: 'hit', attacker: 0, moveId, target, points, outcome: 'score', guarded: false })
 
-it('names the points, technique and target', () => {
-  expect(hit('dollyeo_body', 'trunk', 2)).toBe('+2 Dollyeo chagi, badan')
-  expect(hit('dollyeo_head', 'head', 3)).toBe('+3 Dollyeo chagi, kepala')
-  expect(hit('dwi', 'trunk', 4)).toBe('+4 Dwi chagi, badan')
+it.each([
+  ['dollyeo_body', 'trunk', 2, 'body', '+2 Dollyeo chagi, badan'],
+  ['dollyeo_head', 'head', 3, 'head', '+3 Dollyeo chagi, kepala'],
+  ['dwi', 'trunk', 4, 'spinBody', '+4 Dwi chagi, badan'],
+  ['dwi_huryeo', 'head', 5, 'spinHead', '+5 Dwi huryeo chagi, kepala'],
+] as const)('shows %s as points and a picture, and names it for screen readers', (moveId, target, points, icon, text) => {
+  expect(hit(moveId, target, points)).toEqual({ text, word: null, points, icon })
 })
 
 it('explains a boundary penalty', () => {
-  expect(describeEvent({ type: 'boundary', fighter: 0 })).toBe('Kal-yeo. Biru keluar garis, +1 merah')
-  expect(describeEvent({ type: 'boundary', fighter: 1 })).toBe('Kal-yeo. Merah keluar garis, +1 biru')
+  expect(describeEvent({ type: 'boundary', fighter: 0 })).toEqual({
+    text: 'Kal-yeo. Biru keluar garis, +1 merah', word: 'Kal-yeo', points: 1, icon: 'out',
+  })
+  expect(describeEvent({ type: 'boundary', fighter: 1 })!.text).toBe('Kal-yeo. Merah keluar garis, +1 biru')
 })
 
-it('calls the referee commands', () => {
-  expect(describeEvent({ type: 'phase', phase: 'ready' })).toBe('Joon-bi')
-  expect(describeEvent({ type: 'phase', phase: 'fight' })).toBe('Shi-jak')
+it('writes out the referee commands', () => {
+  expect(describeEvent({ type: 'phase', phase: 'ready' })!.word).toBe('Joon-bi')
+  expect(describeEvent({ type: 'phase', phase: 'fight' })!.word).toBe('Shi-jak')
 })
 
 it('stays quiet for touches, attacks and other phases', () => {
@@ -26,14 +32,9 @@ it('stays quiet for touches, attacks and other phases', () => {
   expect(describeEvent({ type: 'phase', phase: 'break' })).toBeNull()
 })
 
-it('names the winner', () => {
-  expect([winnerText(0), winnerText(1), winnerText('draw')]).toEqual(['Biru menang', 'Merah menang', 'Seri'])
-})
-
-it('separates the points from the technique so they can be set larger', () => {
-  expect(splitPoints('+3 Dollyeo chagi, kepala')).toEqual({ points: '+3', text: 'Dollyeo chagi, kepala' })
-  expect(splitPoints('Kal-yeo. Biru keluar garis, +1 merah')).toEqual({
-    points: null,
-    text: 'Kal-yeo. Biru keluar garis, +1 merah',
-  })
+it('draws the points when a round ends on a kick, and still reads out both', () => {
+  const bell = describeEvent({ type: 'phase', phase: 'interval' })!
+  const kick = hit('dollyeo_body', 'trunk', 2)!
+  expect(mergeCalls([bell, kick])).toEqual({ ...kick, text: 'Ronde selesai / +2 Dollyeo chagi, badan' })
+  expect(mergeCalls([])).toBeNull()
 })

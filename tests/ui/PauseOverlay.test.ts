@@ -3,13 +3,20 @@ import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import PauseOverlay from '../../src/ui/PauseOverlay.vue'
 
-it('takes focus so Enter works straight away', () => {
-  const wrapper = mount(PauseOverlay, { props: { title: 'Jeda', action: 'Lanjut' }, attachTo: document.body })
-  expect(document.activeElement).toBe(wrapper.get('button').element)
+const action = { icon: 'play', label: 'Lanjut' } as const
+
+it('takes focus so Enter works straight away', async () => {
+  const wrapper = mount(PauseOverlay, { props: { title: 'Jeda', action }, attachTo: document.body })
+  const button = wrapper.get('button[aria-label="Lanjut"]')
+  expect(document.activeElement).toBe(button.element)
+  await button.trigger('click')
+  expect(wrapper.emitted('act')).toHaveLength(1)
   wrapper.unmount()
 })
 
-it('shows the detail line under the title', () => {
-  const wrapper = mount(PauseOverlay, { props: { title: 'Biru menang', detail: 'Biru 6, Merah 3' } })
-  expect(wrapper.text()).toContain('Biru 6, Merah 3')
+it('always names itself, but writes the title only when asked to', () => {
+  const quiet = mount(PauseOverlay, { props: { title: 'Jeda', action } })
+  expect(quiet.attributes('aria-label')).toBe('Jeda')
+  expect(quiet.get('h1').classes()).toContain('sr')
+  expect(mount(PauseOverlay, { props: { title: 'Menang', headline: true } }).get('h1').classes()).not.toContain('sr')
 })

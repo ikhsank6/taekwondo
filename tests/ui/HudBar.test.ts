@@ -14,35 +14,68 @@ const hud = (over: Partial<HudSnapshot> = {}): HudSnapshot => ({
   score: [4, 7],
   gamjeom: [1, 0],
   stamina: [80, 60],
-  message: null,
-  messageSide: null,
+  call: null,
   winner: null,
   ...over,
 })
+const show = (over: Partial<HudSnapshot> = {}) => mount(HudBar, { props: { hud: hud(over) } })
 
 it('asks for a pause from its own button', async () => {
-  const wrapper = mount(HudBar, { props: { hud: hud() } })
+  const wrapper = show()
   await wrapper.get('button[aria-label="Jeda"]').trigger('click')
   expect(wrapper.emitted('pause')).toHaveLength(1)
 })
 
 it('marks only the corner slowed by low stamina', () => {
-  const wrapper = mount(HudBar, { props: { hud: hud({ stamina: [LOW_STAMINA - 1, LOW_STAMINA] }) } })
-  const low = wrapper.findAll('[role="meter"]').map((bar) => bar.classes().includes('low'))
+  const low = show({ stamina: [LOW_STAMINA - 1, LOW_STAMINA] })
+    .findAll('[role="meter"]')
+    .map((bar) => bar.classes().includes('low'))
   expect(low).toEqual([false, true])
 })
 
-it('calls a score with its points set apart, on the side that earned it', () => {
-  const wrapper = mount(HudBar, { props: { hud: hud({ message: '+3 Dollyeo chagi, kepala', messageSide: 1 }) } })
-  const call = wrapper.get('.message')
-  expect(call.classes()).toContain('red')
-  expect(call.get('.points').text()).toBe('+3')
-  expect(call.text()).toContain('Dollyeo chagi, kepala')
+it('marks where attacks come back, and says so, only while a fighter is spent', () => {
+  const [red, blue] = show({ stamina: [10, 60], exhausted: [true, false] }).findAll('[role="meter"]')
+  expect(blue!.find('.goal').exists()).toBe(true)
+  expect(blue!.attributes('aria-valuetext')).toBe('Habis, belum bisa menyerang')
+  expect(red!.find('.goal').exists()).toBe(false)
 })
 
-it('shows the score between rounds', () => {
-  const wrapper = mount(HudBar, { props: { hud: hud({ phase: 'interval', round: 2 }) } })
-  const call = wrapper.get('[role="status"]')
-  expect(call.text()).toContain('Ronde 2 selesai')
-  expect(call.findAll('.tally b').map((b) => b.text())).toEqual(['07', '04'])
+it('calls a score with a picture and points, on the side that earned it', () => {
+  const text = '+3 Dollyeo chagi, kepala'
+  const wrapper = show({ call: { text, word: null, points: 3, icon: 'head', side: 1, id: 1 } })
+  const call = wrapper.get('.call')
+  expect(call.classes()).toEqual(expect.arrayContaining(['red', 'beside']))
+  expect(call.find('svg').exists()).toBe(true)
+  // Only the points are written on screen. The technique is read out.
+  expect(call.text()).toBe('+3')
+  expect(wrapper.get('[aria-live]').text()).toBe(text)
+})
+
+it('writes out what the referee calls', () => {
+  const call = show({ call: { text: 'Shi-jak', word: 'Shi-jak', points: null, icon: null, side: null, id: 1 } }).get('.call')
+  expect(call.text()).toBe('Shi-jak')
+  expect(call.classes()).not.toContain('red')
+  expect(call.classes()).not.toContain('blue')
+})
+
+it('stops the fight from the middle when someone steps out', () => {
+  const boundary = { text: 'Kal-yeo. Biru keluar garis, +1 merah', word: 'Kal-yeo', points: 1, icon: 'out', side: 1, id: 1 } as const
+  const call = show({ call: boundary }).get('.call')
+  expect(call.text()).toBe('Kal-yeo+1')
+  expect(call.classes()).toContain('red')
+  expect(call.classes()).not.toContain('beside')
+})
+
+it('counts the rounds in pips', () => {
+  const pips = show({ round: 2 }).get('.pips')
+  expect(pips.attributes('aria-label')).toBe('Ronde 2 dari 3')
+  expect(pips.findAll('.on')).toHaveLength(2)
+})
+
+it('shows the score once between rounds', () => {
+  const wrapper = show({ phase: 'interval', round: 2 })
+  const interval = wrapper.get('[role="status"]')
+  expect(interval.attributes('aria-label')).toBe('Ronde 2 selesai')
+  expect(interval.findAll('.tally b').map((b) => b.text())).toEqual(['7', '4'])
+  expect(wrapper.find('.board').exists()).toBe(false)
 })

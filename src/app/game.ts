@@ -12,10 +12,10 @@ import {
 } from '../rules/prototypeMatch'
 import { movePhase, type MovePhase } from '../sim/moves'
 import type { Side, SimState } from '../sim/types'
-import { describeEvent } from '../ui/messages'
+import { describeEvent, mergeCalls, type Call } from '../ui/messages'
 import { createStepper } from './stepper'
 
-const MESSAGE_TICKS = 90
+const CALL_TICKS = 90
 
 function rewardedSide(e: MatchEvent): Side | null {
   if (e.type === 'hit') return e.outcome === 'score' ? e.attacker : null
@@ -33,9 +33,8 @@ export interface HudSnapshot {
   score: [number, number]
   gamjeom: [number, number]
   stamina: [number, number]
-  message: string | null
-  /** The fighter the message rewards, or null for a referee command. */
-  messageSide: Side | null
+  /** `side` is the fighter it rewards, or null for a referee command. `id` tells repeats apart. */
+  call: (Call & { side: Side | null; id: number }) | null
   winner: Side | 'draw' | null
 }
 
@@ -67,9 +66,9 @@ export function createGame(options: {
   let bot = createBot(options.seed)
   let alpha = 0
   let paused = false
-  let message: string | null = null
-  let messageSide: Side | null = null
-  let messageTicks = 0
+  let call: HudSnapshot['call'] = null
+  let callTicks = 0
+  let calls = 0
   let lastHit = '-'
   let hud: HudSnapshot
   let published = ''
@@ -84,8 +83,7 @@ export function createGame(options: {
       score: [...match.score],
       gamjeom: [...match.gamjeom],
       stamina: [Math.round(match.sim.fighters[0].stamina), Math.round(match.sim.fighters[1].stamina)],
-      message,
-      messageSide: message === null ? null : messageSide,
+      call,
       winner: match.phase === 'over' ? matchWinner(match) : null,
     }
     const key = JSON.stringify(next)
@@ -95,10 +93,11 @@ export function createGame(options: {
     onHud(next)
   }
 
-  function say(text: string, side: Side | null = null) {
-    message = text
-    messageSide = side
-    messageTicks = MESSAGE_TICKS
+  function announce(events: readonly MatchEvent[]) {
+    const merged = mergeCalls(events.map(describeEvent).filter((c) => c !== null))
+    if (!merged) return
+    call = { ...merged, side: events.map(rewardedSide).find((side) => side !== null) ?? null, id: ++calls }
+    callTicks = CALL_TICKS
   }
 
   function reset() {
@@ -108,17 +107,16 @@ export function createGame(options: {
     paused = false
     lastHit = '-'
     stepper.reset()
-    say(describeEvent({ type: 'phase', phase: 'ready' })!)
+    announce([{ type: 'phase', phase: 'ready' }])
   }
 
   function tick() {
-    if (messageTicks > 0 && --messageTicks === 0) message = null
+    if (callTicks > 0 && --callTicks === 0) call = null
     const step = stepMatch(match, [bot.next(match, 0), input.poll()])
     prev = match.sim
     match = step.match
     if (match.sim.tick === prev.tick) prev = match.sim
-    const lines = step.events.map(describeEvent).filter((line) => line !== null)
-    if (lines.length) say(lines.join(' / '), step.events.map(rewardedSide).find((side) => side !== null) ?? null)
+    announce(step.events)
     for (const e of step.events) {
       if (e.type === 'hit') lastHit = `${e.moveId} ${e.outcome}${e.guarded ? ' (ditangkis)' : ''}`
     }

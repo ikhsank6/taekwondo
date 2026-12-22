@@ -5,7 +5,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 export const ARENAS = {
   haneul: { sky: '#542e43', skyLight: '#fff6f1', groundLight: '#9ba2cc', sun: '#ffe6ce' },
   dojang: { sky: '#1a120d', skyLight: '#fffaf3', groundLight: '#55504c', sun: '#fff3e2' },
-  senja: { sky: '#e9a878', skyLight: '#fff6ee', groundLight: '#5c5260', sun: '#ffecd8' },
+  // The home shot looks over the top of the painted sky, so the plain colour has to carry on from it.
+  senja: { sky: '#cc8289', skyLight: '#fff6ee', groundLight: '#5c5260', sun: '#ffecd8' },
 } as const
 
 export type ArenaName = keyof typeof ARENAS
