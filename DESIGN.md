@@ -7,6 +7,7 @@ Gaya: **siaran pertandingan di atas matras**. Adegan 3D selalu menjadi latar, da
 Dua bentuk, keduanya dari matras segi delapan.
 
 - **Segi delapan** berarti bisa ditekan. Dipakai semua tombol berikon dan titik ronde.
+- **Medali** adalah segi delapan dengan bingkai terang, untuk potret dan tombol laga saja. Potret dirender dari model game oleh `assets-src/portraits.py`.
 - **Pelat bersudut potong** memuat informasi: papan skor, panggilan wasit, tombol Main, dan gambar arena.
 
 ## Ikon
@@ -32,15 +33,23 @@ Warna terang dipakai di atas tinta, warna dasar di bawah teks putih. Semua pasan
 
 Barlow Condensed tegak, 600 dan 700. Bentuknya sempit, jadi angka skor bisa besar di layar ponsel.
 
+## Logo
+
+Satu ide: **huruf K menendang**. Kaki tumpunya di tanah, kaki satunya menyapu di atas WONDO dan naik di ujungnya seperti sudut atap hanok. Hanya K yang merah, karena K adalah Hong. Semua huruf, termasuk 겨루기 dan KYORUGI di atas TAE, digambar sendiri dengan goresan bersudut potong yang sama di `src/ui/Wordmark.vue`. Tanpa font kuas, cap, bayangan, atau gradasi.
+
 ## Layar
 
 - **Intro**, sekitar 3 detik: kedua atlet memberi hormat, Hong menendang, logo muncul saat tendangan kena. Ketukan atau tombol apa pun melewatinya.
-- **Home**: Hong dari dekat di kanan, logo dan Main di kiri, tiga gambar arena di bawahnya. Memilih arena langsung mengganti latar.
-- **Laga**: papan skor di tengah atas dengan jam dan tiga titik ronde, stamina di kedua sisinya. Poin muncul di sisi yang mendapatkannya sebagai ikon teknik dan nilai. Aba-aba wasit tetap berupa teks di tengah.
-- **Kontrol ponsel**: stik dan bertahan di kiri, tendangan di kanan. Kepala di atas Badan seperti letak sasarannya. Saat Putar aktif, kedua tombol tendangan berganti gambar menjadi tendangan putar.
+- **Home**: Hong dari dekat di kanan, logo dan Main di kiri, lalu tiga tingkat lawan dan tiga gambar arena di bawahnya. Tiap tingkat memakai sabuk: putih untuk Mudah, biru untuk Sedang, hitam untuk Sulit. Memilih arena langsung mengganti latar.
+- **Laga**: potret atlet di kedua sudut atas dengan stamina keluar dari potretnya, papan skor di tengah dengan jam dan tiga titik ronde, jeda di pojok kanan. Poin muncul di bawah potret yang mendapatkannya sebagai ikon teknik dan nilai. Aba-aba wasit tetap berupa teks di tengah. Tepi atas dan bawah meredup supaya HUD terbaca.
+- **Kontrol ponsel**: jempol kiri hanya bergerak, dengan empat panah lepas yang menyala oranye saat didorong. Tombol Badan paling besar di sudut kanan, dan Putar, Kepala, Tangkis, Balas melengkung mengitarinya. Saat Putar aktif, kedua tombol tendangan berganti gambar menjadi tendangan putar.
 - **Kontrol desktop**: ikon yang sama dengan tombol keyboard di bawahnya.
+- **Jejak tendangan**: pita sewarna sudut atlet yang mengikuti telapak kaki dari angkatan sampai kontak (`src/render/kickTrail.ts`). Pada dwi huryeo pita berlanjut mengikuti sapuan setelah kontak.
+- **Benturan**: warna dan ukuran menunjukkan hasilnya (`src/render/effects.ts`). Skor paling besar dan oranye, makin besar untuk tendangan putar. Sentuhan tanpa poin kecil dan krem. Tangkisan biru es.
+- **Udara arena**: kelopak di Haneul, debu cahaya di Dojang, daun gugur di Senja (`src/render/drift.ts`).
 - **Nama tombol** hanya ditulis sampai laga pertama selesai.
 - **Jeda dan hasil**: satu tombol utama di tengah, sisanya sebaris di bawahnya.
+- **Suara**: tombol di Home, Jeda, dan hasil. Pilihannya diingat. Semua yang terdengar juga terlihat di layar.
 - **Cara main**: pilih gambar gerakan, lalu Hong dan Chung memperagakannya.
 
 ## Ukuran
@@ -49,4 +58,4 @@ Tombol laga minimal 64 px, tombol kecil 48 px, jarak minimal 8 px. Laga di ponse
 
 ## Gerak
 
-Hanya untuk kejadian: pindah layar, tombol ditekan, poin masuk, stamina terkuras. Tidak ada animasi antarmuka yang berulang. Saat perangkat meminta gerak dikurangi, semuanya mati dan intro dilewati.
+Hanya untuk kejadian: pindah layar, tombol ditekan, poin masuk, stamina terkuras. Tidak ada animasi antarmuka yang berulang. Yang terus bergerak hanya udara di arena. Saat perangkat meminta gerak dikurangi, semuanya mati dan intro dilewati.

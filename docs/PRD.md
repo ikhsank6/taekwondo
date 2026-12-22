@@ -429,7 +429,7 @@ Daftar wajib dari [WT 4.2.2]:
 - Setiap gam-jeom menampilkan aba-aba wasit dan ikon alasannya, misalnya "Kal-yeo" dengan ikon keluar garis. Alasan lengkapnya dibacakan pembaca layar.
 - Sepuluh detik terakhir ditandai dengan perubahan waktu dan suara, karena sebagian pelanggaran bernilai 2.
 - Di ponsel, permainan hanya dalam posisi mendatar. Posisi tegak menampilkan ajakan memutar ponsel.
-- Di ponsel, skor, waktu, dan stamina dipadatkan dalam satu baris di atas, dan sudut bawah dikosongkan untuk stik dan tombol. Tangkis di kiri, tendangan di kanan.
+- Di ponsel, skor, waktu, dan stamina dipadatkan dalam satu baris di atas, dan sudut bawah dikosongkan untuk kontrol. Panah gerak di kiri. Tendangan, Putar, Tangkis, dan Balas di kanan, melengkung mengitari tombol Badan, supaya pemain bisa menangkis sambil melangkah.
 - Nama tombol ditulis sampai laga pertama selesai. Setelah itu tombol hanya memakai ikon.
 - HUD menghindari poni layar dan garis navigasi bawah.
 - Mode "bar" opsional: aturan WT mengizinkan papan skor berbentuk Health Bar [WT 13.8].
