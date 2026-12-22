@@ -1,0 +1,322 @@
+:root {
+  /* Navy and orange are the mat colours of PRD 4.3. The plates are a shade darker than the
+     doboks in the scene so that white text on them stays readable. */
+  --ink: #0b1020;
+  --navy: #14213d;
+  --orange: #f28c28;
+  --blue: #1457d9;
+  --red: #c31f1f;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  color: #fff;
+  background: var(--ink);
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-weight: 600;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+}
+
+.hud {
+  position: fixed;
+  top: calc(var(--safe-top) + 8px);
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  max-width: 640px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1fr 92px 1fr;
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.corner {
+  grid-row: 1;
+  --side: var(--blue);
+}
+.corner.blue {
+  grid-column: 1;
+}
+.corner.red {
+  grid-column: 3;
+  --side: var(--red);
+}
+.plate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 48px;
+  padding: 0 14px;
+  background: var(--side);
+}
+.name {
+  font-size: 1.35rem;
+}
+.score {
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.under {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 4px;
+}
+.stamina {
+  width: 100%;
+  height: 6px;
+  display: flex;
+  background: #ffffff33;
+}
+.stamina span {
+  background: var(--orange);
+}
+.gamjeom {
+  padding: 0 8px;
+  background: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+/* The red corner is the blue one mirrored, so both scores sit next to the clock. */
+.corner.red .plate {
+  flex-direction: row-reverse;
+}
+.corner.red .under {
+  align-items: flex-end;
+}
+.corner.red .stamina {
+  justify-content: flex-end;
+}
+.clock {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  height: 48px;
+  background: #000;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* The call leans towards the corner it rewards, so the side does not depend on colour alone. */
+.message {
+  position: fixed;
+  top: calc(var(--safe-top) + 96px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+.message span {
+  padding: 2px 18px;
+  background: var(--ink);
+}
+.message.blue {
+  transform: translateX(-12%);
+}
+.message.blue span {
+  background: var(--blue);
+}
+.message.red {
+  transform: translateX(12%);
+}
+.message.red span {
+  background: var(--red);
+}
+
+.hint,
+.debug {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.hint {
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  list-style: none;
+  font-size: 1.05rem;
+}
+.hint li {
+  padding: 3px 10px;
+  background: var(--ink);
+}
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 2px;
+  padding: 0 4px;
+  border: 1px solid #ffffff99;
+  border-radius: 3px;
+  font: inherit;
+  text-align: center;
+}
+.debug {
+  bottom: 52px;
+  text-align: center;
+  font: 0.8rem ui-monospace, monospace;
+}
+
+/* The octagon repeats the shape of the competition area (PRD 4.1). clip-path also cuts off
+   borders and outlines, so the rim is the element itself and the face is painted inside it. */
+.octagon {
+  --rim: #ffffffb3;
+  --face: var(--navy);
+  border: 0;
+  isolation: isolate;
+  background: var(--rim);
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+}
+.octagon::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: var(--face);
+  clip-path: inherit;
+}
+button.octagon {
+  position: relative;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.octagon:focus-visible {
+  --rim: var(--orange);
+  outline: 0;
+}
+button.octagon:focus-visible::before {
+  inset: 7px;
+}
+
+.touch button {
+  position: absolute;
+  font-size: 1.15rem;
+  touch-action: none;
+}
+.touch button:active,
+.touch button.armed {
+  --face: var(--orange);
+  color: var(--ink);
+}
+.stick {
+  --face: #14213dd9;
+  position: fixed;
+  left: calc(var(--safe-left) + 20px);
+  bottom: calc(var(--safe-bottom) + 16px);
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.knob {
+  --face: #fff;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+}
+/* Kicks are the big buttons under the right thumb, head above trunk like the targets. */
+.buttons {
+  position: fixed;
+  right: calc(var(--safe-right) + 16px);
+  bottom: calc(var(--safe-bottom) + 16px);
+  width: 164px;
+  height: 172px;
+}
+.touch .body,
+.touch .head {
+  right: 0;
+  width: 84px;
+  height: 84px;
+  font-size: 1.35rem;
+}
+.touch .body {
+  bottom: 0;
+}
+.touch .head {
+  bottom: 88px;
+}
+.touch .guard,
+.touch .spin {
+  left: 0;
+  width: 68px;
+  height: 68px;
+}
+.touch .guard {
+  bottom: 8px;
+}
+.touch .spin {
+  bottom: 96px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: #0b1020e6;
+  text-align: center;
+  z-index: 10;
+}
+.overlay h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.detail {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.overlay button.octagon {
+  --face: var(--orange);
+  --rim: var(--orange);
+  min-width: 200px;
+  min-height: 60px;
+  color: var(--ink);
+  font-size: 1.4rem;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+}
+.overlay button.octagon:focus-visible {
+  --rim: #fff;
+}
