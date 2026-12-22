@@ -3,3 +3,5 @@ dist
 .DS_Store
 *.local
 .superpowers
+# ElevenLabs does not allow its sound effects to be shared as separate files.
+src/audio/sounds/*.mp3
