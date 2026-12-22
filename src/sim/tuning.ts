@@ -11,3 +11,20 @@ export const MIN_SEPARATION = 0.6
 /** Front and rear foot, measured from the body centre along the facing direction. */
 export const FOOT_OFFSET = 0.25
 export const FOOT_RADIUS = 0.13
+
+/** Power a kick needs before the protector registers points. */
+export const THRESHOLD = { trunk: 0.6, head: 0.5 } as const
+export const GUARD_FACTOR = 0.3
+export const GUARD_MOVE_FACTOR = 0.5
+/** Ticks before auto guard notices which level is under attack. */
+export const AUTO_GUARD_DELAY = 6
+
+export const STAMINA_MAX = 100
+export const STAMINA_REGEN_PER_SECOND = 10
+export const LOW_STAMINA = 25
+export const LOW_STAMINA_RECOVERY = 1.25
+
+export const BUFFER_TICKS = 6
+
+export const SCORE_STUN = { ticks: 20, knockback: 0.3 } as const
+export const TOUCH_STUN = { ticks: 8, knockback: 0.1 } as const

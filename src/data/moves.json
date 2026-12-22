@@ -1,0 +1,47 @@
+{
+  "dollyeo_body": {
+    "name": "Dollyeo chagi",
+    "target": "trunk",
+    "points": 2,
+    "startup": 12,
+    "active": 4,
+    "recovery": 18,
+    "stamina": 7,
+    "lunge": 0.25,
+    "minRange": 0.5,
+    "bestRange": 1.0,
+    "maxRange": 1.4,
+    "minFacingDot": 0.9,
+    "power": 1.0
+  },
+  "dollyeo_head": {
+    "name": "Dollyeo chagi",
+    "target": "head",
+    "points": 3,
+    "startup": 16,
+    "active": 4,
+    "recovery": 22,
+    "stamina": 10,
+    "lunge": 0.2,
+    "minRange": 0.6,
+    "bestRange": 1.0,
+    "maxRange": 1.35,
+    "minFacingDot": 0.9,
+    "power": 1.0
+  },
+  "dwi": {
+    "name": "Dwi chagi",
+    "target": "trunk",
+    "points": 4,
+    "startup": 18,
+    "active": 4,
+    "recovery": 28,
+    "stamina": 14,
+    "lunge": 0.35,
+    "minRange": 0.6,
+    "bestRange": 1.2,
+    "maxRange": 1.7,
+    "minFacingDot": 0.966,
+    "power": 1.4
+  }
+}
