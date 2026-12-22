@@ -1,8 +1,9 @@
 """Two athletes share one skeleton layout. +X faces the opponent, +Y is the lead side."""
-from math import sin, cos, pi, tau
+from math import cos, pi, tau
 import bpy
 from mathutils import Matrix, Vector
 from mesh import Mesh, tint
+import dobok
 
 WHITE, PEARL, FOLD = 'fffaf1', 'e8eaf1', 'b4baca'
 INK, BLACK, GOLD = '292738', '141423', 'ffca68'
@@ -41,52 +42,7 @@ def skeleton(prefix):
     return rig, joints
 
 
-def shin_print(m, side, name, accent):
-    # Stroke lettering follows the calf taper. No font or decal dependencies.
-    strokes = {
-        'C': [(3,0,0,0),(0,0,0,4),(0,4,3,4)],
-        'H': [(0,0,0,4),(3,0,3,4),(0,2,3,2)],
-        'U': [(0,0,0,4),(3,0,3,4),(0,4,3,4)],
-        'N': [(0,0,0,4),(0,0,3,4),(3,0,3,4)],
-        'G': [(3,0,0,0),(0,0,0,4),(0,4,3,4),(3,4,3,2),(3,2,2,2)],
-        'O': [(3,0,0,0),(0,0,0,4),(0,4,3,4),(3,0,3,4)],
-    }
-
-    def point(i, u, v):
-        z = -.105 - .047 * i - .01 * u
-        return (.011 * (v-2)*side - .008, side*(.085 - max(0, -z-.18)*.068), z)
-
-    for i, letter in enumerate(name):
-        for x,y,u,v in strokes[letter]:
-            m.beam(point(i,x,y), point(i,u,v), .008, INK)
-    m.beam(point(-1,2,0), point(-1,2,4), .012, accent)
-
-
-def dobok(m, s, accent, set_joint):
-    set_joint('Thigh')
-    # Alternating pinches in the rings form the pressed seams and trouser folds.
-    def crease(i, a, x, y, z):
-        fold = 1 + .038 * sin(a * 5 + i*.74)
-        return x * fold, y * fold, z + .017 * sin(2 * a + i * 1.6) * sin(i * pi / 8)
-
-    m.loft([(-.495, .059, .056), (-.461, .075, .072), (-.434, .084, .08),
-            (-.412, .096, .09), (-.375, .092, .087), (-.225, .114, .105),
-            (-.095, .119, .107), (.015, .107, .097), (.066, .074, .078)],
-           [FOLD, PEARL, FOLD, WHITE, PEARL, WHITE, PEARL, PEARL, FOLD], deform=crease)
-    # Flared split hem, attached to each thigh so it opens during a high kick.
-    m.loft([(-.218, .152, .127), (-.21, .152, .127), (-.077, .141, .117),
-            (.036, .13, .102), (.076, .116, .094)], [FOLD, WHITE, PEARL, WHITE, FOLD],
-           deform=lambda i, a, x, y, z: (x, y, z + .033 * abs(cos(a)) * (1 - i / 4)))
-    # A continuous, blended insert closes the knee through deep flexion.
-    m.oval((0, 0, -.46), (.082, .08, .085), PEARL, 12, 6)
-    set_joint('Shin')
-    m.loft([(-.423, .073, .067), (-.406, .075, .067), (-.388, .066, .062),
-            (-.355, .079, .073), (-.316, .072, .07), (-.18, .089, .082, -.01),
-            (-.094, .087, .083), (-.055, .095, .087), (-.019, .087, .082),
-            (.026, .073, .071), (.054, .04, .043)],
-           [FOLD, WHITE, FOLD, WHITE, PEARL, WHITE, PEARL, WHITE, FOLD, PEARL, FOLD],
-           deform=crease)
-    shin_print(m, s, 'HONG' if accent == 'df1835' else 'CHUNG', accent)
+def gloves_and_feet(m, s, accent, set_joint):
     set_joint('Foot')
     m.loft([(-.079, .116, .05, .042), (-.069, .127, .055, .043),
             (-.038, .126, .056, .043), (-.019, .106, .051, .025),
@@ -96,20 +52,6 @@ def dobok(m, s, accent, set_joint):
     m.box((.079, 0, -.017), (.036, .087, .022), INK, Matrix.Rotation(.29, 3, 'Y'))
     m.box((.079, 0, -.005), (.013, .058, .004), accent, Matrix.Rotation(.29, 3, 'Y'))
 
-    set_joint('Arm')
-    # One sleeve from wrist to shoulder. Extra fabric at the outside of the
-    # elbow compensates for the loss of volume during a deep guard.
-    m.loft([(-.521, .058, .06), (-.51, .065, .064), (-.488, .061, .058),
-            (-.461, .075, .069), (-.403, .075, .071), (-.368, .083, .074),
-            (-.34, .079, .076), (-.315, .091, .081, -.01),
-            (-.295, .097, .082, -.017), (-.272, .092, .08, -.01),
-            (-.256, .079, .077), (-.237, .084, .076), (-.198, .079, .073),
-            (-.076, .09, .085), (.012, .085, .081), (.057, .065, .062), (.078, .034, .03)],
-           [FOLD, WHITE, PEARL, WHITE, PEARL, WHITE, PEARL, WHITE, PEARL, WHITE,
-            PEARL, WHITE, PEARL, WHITE, PEARL, WHITE, PEARL], deform=crease)
-    m.box((0, .081 * s, -.104), (.081, .012, .056), INK)
-    m.box((0, .088 * s, -.094), (.064, .004, .016), accent)
-    m.box((0, .088 * s, -.115), (.064, .004, .012), WHITE)
     set_joint('Elbow')
     m.cylinder((0, 0, -.239), .055, .061, BLACK, 12)
     m.cylinder((0, 0, -.225), .056, .011, accent, 12)
@@ -121,22 +63,18 @@ def dobok(m, s, accent, set_joint):
     m.box((-.06, 0, -.312), (.009, .055, .017), PEARL)
 
 
-def jacket(m, gear, skin, team, trim, deep):
-    m.loft([(-.086, .134, .19), (.016, .14, .182), (.14, .125, .163),
-            (.31, .144, .201), (.45, .136, .234), (.511, .121, .24),
-            (.552, .099, .183), (.584, .087, .086)], [FOLD, PEARL, FOLD, WHITE, PEARL, WHITE, WHITE, FOLD], 16)
+def protector(m, gear, skin, team, trim, deep):
     m.loft([(.528, .081, .077), (.574, .064, .064), (.653, .068, .065, .014)],
            [tint(skin, .65), skin, tint(skin, .68)])
-    m.loft([(.028, .147, .19), (.037, .149, .193), (.087, .147, .19), (.098, .145, .188)],
-           [BLACK, INK, BLACK, INK], 20)
-    m.box((.15, 0, .063), (.045, .075, .053), INK, Matrix.Rotation(.39, 3, 'X'))
+    m.loft([(.353,.035,.032,.088),(.437,.057,.057,.059),
+            (.497,.071,.081,.033),(.566,.068,.068,.01)],
+           [tint(skin,.68),skin,skin,tint(skin,.63)],12)
     gear.loft([(.101, .138, .175), (.116, .153, .191), (.148, .158, .193),
                (.285, .172, .214), (.396, .166, .219), (.414, .163, .217),
                (.429, .154, .211)], [deep, deep, team, team, team, trim, team], 24)
     for z, x, y, color in [(.138, .159, .194, trim), (.386, .168, .22, trim)]:
         gear.loft([(z, x, y), (z + .006, x, y)], color, 24, caps=False)
     for s in [-1, 1]:
-        m.beam((.058, s * .078, .574), (.146, 0, .431), .044, BLACK, .029)
         # White cap sleeves with a team-colour edge over the shoulder.
         path = [(-.125, .396), (-.081, .508), (-.043, .551), (.037, .553),
                 (.089, .518), (.126, .4)]
@@ -211,6 +149,57 @@ def head(m, gear, skin, team, trim, deep, ponytail):
                [INK, BLACK, '352034', BLACK, '302132', BLACK, INK, BLACK], 10)
 
 
+def uniform(m, name, joints):
+    m.origin(joints['Chest'], name + 'Chest')
+    dobok.jacket(m)
+    start = len(m.vertices)
+    dobok.skirt(m)
+    hem = range(start, len(m.vertices))
+    dobok.belt(m)
+    m.origin(joints['Belt'], name + 'Belt')
+    for s in (-1, 1):
+        dobok.belt_end(m, s)
+    for label, s in [('Lead', 1), ('Rear', -1)]:
+        for part, pattern in [('Thigh', dobok.trousers), ('Arm', dobok.sleeve)]:
+            m.origin(joints[label + part], name + label + part)
+            pattern(m, s)
+    return hem
+
+
+def skin_uniform(m, rig, joints, hem):
+    name = rig.name
+    body = m.finish(rig)
+
+    def group(part):
+        key = name + part
+        return body.vertex_groups.get(key) or body.vertex_groups.new(name=key)
+
+    for label in ('Lead', 'Rear'):
+        for upper, lower in [('Thigh', 'Shin'), ('Arm', 'Elbow')]:
+            parent, child = group(label + upper), group(label + lower)
+            pivot = joints[label + lower].z
+            radius = .082 if upper == 'Thigh' else .063
+            for index in m.groups[parent.name]:
+                height = m.vertices[index].z - pivot
+                if height <= -radius:
+                    parent.remove([index])
+                    child.add([index], 1, 'REPLACE')
+                elif height < radius:
+                    weight = .5 + .5 * height / radius
+                    parent.add([index], weight, 'REPLACE')
+                    child.add([index], 1 - weight, 'REPLACE')
+    # The shirt moves with the trunk at the waist and with each leg below it.
+    chest, lead, rear = group('Chest'), group('LeadThigh'), group('RearThigh')
+    for index in hem:
+        x,y,z = m.vertices[index] - joints['Chest']
+        free = max(0, min(1, (.063-z)/.16))
+        share = max(0, min(1, .5 + 5*y))
+        chest.add([index], 1-free, 'REPLACE')
+        lead.add([index], free*share, 'REPLACE')
+        rear.add([index], free*(1-share), 'REPLACE')
+    return body
+
+
 def athlete(name, cloth, foam, red=False):
     rig, joints = skeleton(name)
     m, gear = Mesh(name + 'Dobok', cloth), Mesh(name + 'Hogu', foam)
@@ -221,32 +210,13 @@ def athlete(name, cloth, foam, red=False):
         for mesh in (m, gear):
             mesh.origin(joints[part], name + part)
 
+    hem = uniform(m, name, joints)
     at('Chest')
-    jacket(m, gear, skin, team, trim, deep)
+    protector(m, gear, skin, team, trim, deep)
     at('Head')
     head(m, gear, skin, team, trim, deep, red)
     for s in [-1, 1]:
-        at('Belt')
-        m.beam((0, .012*s, 0), (.042, s*.089, -.247), .037, BLACK, .014)
-        for j in range(1 if s < 0 else 3):
-            m.box((.048, s * (.081 - j * .004), -.224 + j * .012), (.006, .035, .006), GOLD)
         label = 'Lead' if s == 1 else 'Rear'
-        dobok(m, s, team, lambda part: at(label + part))
-    body = m.finish(rig)
-    for label in ('Lead', 'Rear'):
-        for upper, lower in [('Thigh', 'Shin'), ('Arm', 'Elbow')]:
-            parent = body.vertex_groups[name + label + upper]
-            child = body.vertex_groups[name + label + lower]
-            pivot = joints[label + lower].z
-            radius = .057 if upper == 'Thigh' else .051
-            for group in [parent, child]:
-                for index in m.groups[group.name]:
-                    height = m.vertices[index].z - pivot
-                    if upper == 'Arm' and height <= -radius and group == parent:
-                        parent.remove([index])
-                        child.add([index], 1, 'REPLACE')
-                    elif abs(height) < radius:
-                        weight = .5 + .5 * height / radius
-                        parent.add([index], weight, 'REPLACE')
-                        child.add([index], 1 - weight, 'REPLACE')
+        gloves_and_feet(m, s, team, lambda part: at(label + part))
+    body = skin_uniform(m, rig, joints, hem)
     return rig, body, gear.finish(rig)

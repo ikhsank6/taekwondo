@@ -8,6 +8,11 @@ def turn(degrees, axis):
     return Matrix.Rotation(radians(degrees), 3, axis)
 
 
+def smooth(t):
+    t = min(1, max(0, t))
+    return t * t * (3 - 2 * t)
+
+
 def pose(rig, tick, mode, move=None):
     def rotate(name, rotation):
         bone = rig.pose.bones[rig.name + name]
@@ -15,12 +20,12 @@ def pose(rig, tick, mode, move=None):
         bone.keyframe_insert(data_path='rotation_quaternion', frame=tick)
         return bone
 
-    def leg(side, ankle, yaw):
+    def leg(side, ankle, yaw, knee_yaw):
         # Solve the two links in the plane through the hip, ankle and knee direction.
         delta = Vector(ankle) - hips - Vector((0, .099 if side == 'Lead' else -.099, 0))
         distance = min(.90999, delta.length)
         along = delta.normalized()
-        forward = turn(yaw * .55, 'Z') @ Vector((1, 0, 0))
+        forward = turn(knee_yaw, 'Z') @ Vector((1, 0, 0))
         hinge = forward.cross(along).normalized()
         basis = Matrix((along.cross(hinge), hinge, -along)).transposed()
         bend = acos((distance**2 - .46**2 - .45**2) / (2 * .46 * .45))
@@ -32,7 +37,7 @@ def pose(rig, tick, mode, move=None):
 
     phase = tau * tick / (22 if mode == 'step' else 40)
     bounce = .014 * sin(phase)
-    lift = extension = chamber = 0
+    lift = extension = chamber = contact = follow = reset = 0
     jumping = mode.startswith('jump_')
     mode = mode.removeprefix('jump_')
     flight = 0
@@ -43,11 +48,14 @@ def pose(rig, tick, mode, move=None):
     upright = min(1, (90-tick)/22) if salute else 0
     if move:
         start, active = move['startup'], move['active']
-        # The knee chambers before extension and folds again before the foot returns.
-        t = min(1, tick / start, max(0, 1 - (tick - start - active) / (move['recovery'] - 1)))
-        lift = min(1, t * 1.52)
-        lift = lift * lift * (3 - 2 * lift)
-        extension = max(0, (t - .6) / .4)
+        # Load the support leg, snap the knee open late and fold it back
+        # before lowering the thigh. A hook carries on around the planted foot.
+        reset = max(0, min(1, (tick-start-active) / (move['recovery']-1)))
+        t = min(1, tick / start, 1 - reset)
+        lift = smooth(t * 1.45)
+        extension = smooth((tick / start - .55) / .49) * (1 - smooth(reset / .35))
+        contact = smooth((tick - start + 1) / active)
+        follow = smooth(reset / .68) if hook else 0
         chamber = sin(t * pi)
         bounce = -.038 * sin(2 * pi * t)
         if jumping:
@@ -63,10 +71,9 @@ def pose(rig, tick, mode, move=None):
     root.keyframe_insert(data_path='location', frame=tick)
     # Cancel the simulation's forward displacement under the planted foot. Reset
     # the stance with a short lifting step once the kicking leg has retracted.
-    plant = reset = 0
+    plant = 0
     if move:
-        reset = max(0, min(1, (tick-start-active) / (move['recovery']-1)))
-        plant = move['lunge'] * (min(1, tick/start) - reset**2 * (3-2*reset))
+        plant = move['lunge'] * (min(1, tick/start) - smooth(reset))
     for side, s in [('Lead', 1), ('Rear', -1)]:
         shift = plant if s == 1 else 0
         height = .055 * sin(pi * reset) if s == 1 else 0
@@ -78,30 +85,34 @@ def pose(rig, tick, mode, move=None):
         if s == -1 and move:
             # Lift the instep clear before the rear leg swings across.
             ankle = (*ankle[:2], ankle[2] + .15 * sin(min(1, t * 2.1) * pi))
-        rotations = leg(side, ankle, (6 + 119 * lift) if s == 1 else -44)
+        pivot = 6 + (-148 if spin else 119) * lift if s == 1 else -44
+        knee_yaw = pivot * .55
+        if s == 1 and hook and tick >= start:
+            pivot = -142 - 212 * smooth(reset)
+        rotations = leg(side, ankle, pivot, knee_yaw)
         if s == -1 and move:
-            pitch = (134 if mode == 'dollyeo_head' else 108) - 13 * flight
-            knee = (1 - extension) * 117 + 3
             if hook:
                 # Sweep the heel across head height as the shoulder turns through.
-                sweep = min(1, max(0, (tick-start) / (active-1)))
-                azimuth = -141 - 31 * extension - 9 * sweep
-                thigh = turn(azimuth, 'Z') @ turn(33 + 99 * extension, 'Y')
-                knee = 70 - 66 * extension
+                azimuth = -169 + 55 * (1 - extension) * (1 - contact) - 17 * contact - 165 * follow
+                thigh = turn(azimuth, 'Z') @ turn(35 + 96 * extension, 'Y')
+                knee = 76 - 71 * extension
             elif spin:
-                # With the back to the target the hip extends behind the body.
-                # Lead the thrust with the heel and keep the toes down.
-                thigh = turn(-176, 'Z') @ turn(12 + 91 * extension, 'Y')
-                knee = 86 - 83 * extension
+                # Drive the heel straight out from underneath the hip.
+                knee = 121 - 117 * extension
+                drive = smooth((tick / start - .36) / .6) * (1 - smooth(reset / .42))
+                thigh = turn(-178, 'Z') @ turn(32 + 72 * drive - knee/2 + 3 * contact, 'Y')
             else:
-                thigh = turn(4, 'Z') @ turn(-pitch, 'Y') @ turn(-79, 'Z')
+                # Roll the shin over on the outside of the body, then cut across.
+                pitch = (134 if mode == 'dollyeo_head' else 108) - 13 * flight
+                knee = 119 - 116 * extension
+                thigh = (turn(-12 + 14 * extension + 7 * contact, 'Z')
+                         @ turn(-pitch + 17 * (1 - extension), 'Y')
+                         @ turn(40 + 39 * extension, 'Z'))
             shin = turn(knee, 'Y')
             # Turn the sole out for heel-first contact on the back kick.
             foot = turn(8 if spin else 73, 'Y')
             rotations = [a.to_quaternion().slerp(b.to_quaternion(), lift).to_matrix()
                          for a, b in zip(rotations, (thigh, shin, foot))]
-        if salute:
-            ankle = Vector(ankle).lerp(Vector((0, s*.115, .08)), upright)
         if s == 1 and jumping:
             rotations = (*rotations[:2], rotations[2] @ turn(54 * flight, 'Y'))
         for part, rotation in zip(('Thigh', 'Shin', 'Foot'), rotations):
@@ -109,11 +120,13 @@ def pose(rig, tick, mode, move=None):
 
     high, low = mode == 'high', mode == 'low'
     rest = -32 if not high else -16
-    yaw = rest + ((-171 if spin else 45) - rest) * lift
+    yaw = rest + ((-202 if spin else 45) - rest) * lift
     lean = 7 - (42 if mode == 'dollyeo_head' else 31) * lift
     if hook:
         lean -= 21 * lift
-        yaw -= 14 * extension
+        yaw -= 20 * extension
+        if tick >= start:
+            yaw = -222 - 17 * contact - 153 * smooth(reset)
     if salute:
         yaw *= 1 - upright
         lean = 7 * (1-upright) + 32 * bow
@@ -123,7 +136,13 @@ def pose(rig, tick, mode, move=None):
         lean -= 23 * sin(pi * tick / 16)
     chest = turn(lean, 'Y') @ turn(yaw, 'Z')
     rotate('Chest', chest)
-    rotate('Head', turn(-yaw - 10 * (1-lift) if not spin else 22 - 107 * lift, 'Z') @ turn(2 - lean * .7, 'Y'))
+    if spin:
+        # Spot the opponent over the shoulder without tipping the face upward.
+        look = yaw + 22 - 104 * lift
+        head = turn(lean * .35, 'Y') @ turn(look, 'Z') @ turn(4, 'Y')
+        rotate('Head', chest.transposed() @ head)
+    else:
+        rotate('Head', turn(-yaw - 10 * (1-lift), 'Z') @ turn(2 - lean * .7, 'Y'))
     rotate('Belt', turn(6 * sin(phase) - 29 * lift, 'Y') @ turn(28 * chamber, 'X'))
     for side, s in [('Lead', 1), ('Rear', -1)]:
         if high:
@@ -141,7 +160,8 @@ def pose(rig, tick, mode, move=None):
         if salute:
             shoulder = shoulder * (1 - upright) + 24 * bow
             elbow *= 1 - upright
-        arm = (turn(-yaw * (1 - lift) - s * (26 if high else 20), 'Z')
+        arm_yaw = yaw + 360 if hook and tick >= start else yaw
+        arm = (turn(-arm_yaw * (1 - lift) - s * (26 if high else 20), 'Z')
                @ turn(s * (12 + 16 * lift - 8 * upright), 'X') @ turn(-shoulder, 'Y'))
         rotate(side + 'Arm', arm)
         rotate(side + 'Elbow', turn(-elbow, 'Y'))
